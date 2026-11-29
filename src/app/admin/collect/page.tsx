@@ -16,7 +16,15 @@ function runText(run: CollectRun) {
   if (run.status === "failed") return `실패: ${String(s.error ?? "알 수 없음")}`;
   const parts = [`저장 ${Number(s.saved ?? 0)}개`, `AI 호출 ${Number(s.aiCalls ?? 0)}번`];
   if (Array.isArray(s.errors) && s.errors.length) parts.push(`검색 오류 ${s.errors.length}건`);
-  return parts.join(" · ");
+  const search = searchText(s.search);
+  return [search, ...parts].filter(Boolean).join(" · ");
+}
+
+// 이번 차례의 출처·키워드 (2026-11-29 이전 기록에는 없다)
+function searchText(v: unknown) {
+  if (!v || typeof v !== "object") return "";
+  const { source, keyword } = v as { source?: unknown; keyword?: unknown };
+  return typeof source === "string" && typeof keyword === "string" ? `${source} "${keyword}"` : "";
 }
 
 // 자동 수집 켜기/끄기와 최근 실행 (owner·admin)
@@ -42,7 +50,8 @@ export default async function CollectPage({ searchParams }: { searchParams: Prom
               {status.enabled ? "켜짐" : "꺼짐"}
             </p>
             <p className="text-sm text-gray-600">
-              매일 06:00에 블로그·유튜브에서 게임을 찾아 하루 최대 3개를 심의 대기에 올려요. 자동으로 승인하지 않아요.
+              매일 06:00에 키워드 하나로 블로그나 유튜브 한 곳을 검색해(키워드·출처를 날마다 차례로 바꿈) 최대 3개를 심의 대기에 올려요.
+              자동으로 승인하지 않아요.
             </p>
             {status.updatedAt && (
               <p className="text-xs text-gray-500">

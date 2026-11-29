@@ -1,9 +1,10 @@
 // 자동 수집 1·2단계(검색 + 거르기 + AI 판단·초안)를 로컬에서 돌려 결과만 출력한다. DB에는 아무것도 쓰지 않는다.
-// npm run collect:dry-run
+// npm run collect:dry-run  (-- --turn 1 처럼 차례를 고른다)
 // 필요한 값(.env.local): KAKAO_REST_API_KEY, YOUTUBE_API_KEY, ANTHROPIC_API_KEY
 import { SubrequestBudget } from "../workers/collect/src/budget";
 import { findCandidates, type CollectEnv } from "../workers/collect/src/candidates";
 import { createAskModel, draftGames, MODEL } from "../workers/collect/src/draft";
+import { pickSearch } from "../workers/collect/src/rules";
 import { clip } from "../workers/collect/src/text";
 
 const KEYS = ["KAKAO_REST_API_KEY", "YOUTUBE_API_KEY", "ANTHROPIC_API_KEY"] as const;
@@ -15,9 +16,14 @@ if (missing.length) {
 }
 const env = Object.fromEntries(KEYS.map((k) => [k, process.env[k]!])) as CollectEnv & { ANTHROPIC_API_KEY: string };
 
+// 운영은 DB 카운터(collect_take_turn)로 차례를 정한다. dry-run은 DB를 안 쓰므로 --turn으로 고른다 (기본 0 = 첫 키워드·블로그)
+const turnArg = process.argv.indexOf("--turn");
+const search = pickSearch(turnArg >= 0 ? Number(process.argv[turnArg + 1]) : 0);
+console.log(`🔎 차례 ${search.turn}: ${search.source} · "${search.keyword}"  (--turn <n>으로 바꿈)`);
+
 const budget = new SubrequestBudget();
 const started = Date.now();
-const { candidates, dropped, errors, searched } = await findCandidates(env, budget);
+const { candidates, dropped, errors, searched } = await findCandidates(env, budget, search);
 
 const row = (c: (typeof candidates)[number]) =>
   `  [${c.sourceType}] ${c.publishedAt ?? "날짜 없음"}  ${clip(c.title, 40)}\n      ${c.link}  (키워드: ${c.keyword})`;

@@ -1,10 +1,12 @@
 // 수집 전용 Worker (church-games-collect). cron이 하루 1번 깨운다. 공개 주소는 없다 (workers_dev: false)
-// 켜져 있는지 확인(관리자 화면 /admin/collect) → 검색 → 코드로 거르기 → 안 본 글만 → AI 판단·초안 → 대기로 저장 → 실행 기록.
+// 켜져 있는지 확인(관리자 화면 /admin/collect) → 이번 차례의 검색 하나(키워드·출처를 차례로 돎) → 코드로 거르기 → 안 본 글만
+// → AI 판단·초안 → 대기로 저장 → 실행 기록.
 // 사람이 심의해야 공개된다
 // 로컬: npm run collect:dev 후 curl http://localhost:8787/__scheduled  (workers/collect/.dev.vars 필요)
 import { BudgetExceeded, SubrequestBudget } from "./budget";
 import { findCandidates } from "./candidates";
 import { createAskModel, draftGames, MODEL } from "./draft";
+import { pickSearch, type SearchTurn } from "./rules";
 import { createStore, StoreError, type SeenRecord, type Store } from "./store";
 
 export type Env = {
@@ -18,6 +20,7 @@ export type Env = {
 type ScheduledContext = { waitUntil(p: Promise<unknown>): void };
 
 export type CollectSummary = {
+  search: SearchTurn; // 이번 차례의 키워드·출처
   searched: number;
   found: number; // 코드 거르기 + 안 본 글을 지난 후보
   droppedByCode: Record<string, number>;
@@ -31,21 +34,27 @@ export type CollectSummary = {
   errors: string[];
 };
 
-// 수집 한 번 (켜져 있는지는 runScheduled가 먼저 확인한다)
-export async function runCollect(env: Env, store: Store = createStore(env.COLLECT_DATABASE_URL)): Promise<CollectSummary> {
+// 수집 한 번 (켜져 있는지는 runScheduled가 먼저 확인한다). 이번 차례의 검색 하나만 한다 (decisions 2026-11-29)
+export async function runCollect(
+  env: Env,
+  store: Pick<Store, "takeTurn" | "unseen" | "record"> = createStore(env.COLLECT_DATABASE_URL),
+): Promise<CollectSummary> {
   const budget = new SubrequestBudget();
 
-  const found = await findCandidates(env, budget, { filterUnseen: (links) => store.unseen(links) });
+  // 차례를 먼저 가져간다. 검색이 실패해도 다음 실행은 다음 차례다
+  const search = pickSearch(await store.takeTurn());
+  const found = await findCandidates(env, budget, search, { filterUnseen: (links) => store.unseen(links) });
   const ai = await draftGames(found.candidates, createAskModel(env.ANTHROPIC_API_KEY, budget), budget);
 
-  // AI가 판단한 글만 '본 글'로 남긴다 (호출 오류는 다음 날 다시)
+  // AI가 판단한 글만 '본 글'로 남긴다 (호출 오류는 다음 날 다시). 키워드별 성적을 보려고 키워드도 남긴다
   const seen: SeenRecord[] = [
-    ...ai.drafts.map((d) => ({ link: d.link, result: "초안" })),
-    ...ai.dropped.filter((d) => !d.error).map((d) => ({ link: d.candidate.link, result: d.reason })),
+    ...ai.drafts.map((d) => ({ link: d.link, result: "초안", keyword: d.candidate.keyword })),
+    ...ai.dropped.filter((d) => !d.error).map((d) => ({ link: d.candidate.link, result: d.reason, keyword: d.candidate.keyword })),
   ];
   const saved = seen.length ? await store.record(ai.drafts, seen, MODEL) : 0;
 
   return {
+    search,
     searched: found.searched,
     found: found.candidates.length,
     droppedByCode: countBy(found.dropped.map((d) => d.reason)),
@@ -101,6 +110,7 @@ export async function runScheduled(
 // 관리자 화면에 보여 줄 만큼만 (요약 4KB 제한 안에서). 오류는 우리가 만든 메시지만 들어 있다
 function runRecord(s: CollectSummary) {
   return {
+    search: { turn: s.search.turn, source: s.search.source, keyword: s.search.keyword.slice(0, 50) },
     searched: s.searched,
     found: s.found,
     aiCalls: s.aiCalls,
