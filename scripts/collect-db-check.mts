@@ -1,4 +1,4 @@
-// 수집 전용 DB 계정(collector)이 정말 '함수만'(collect.sql 2개 + collect-settings.sql 2개) 할 수 있는지 직접 시험한다. DB에 아무것도 남기지 않는다.
+// 수집 전용 DB 계정(collector)이 정말 '함수만'(collect.sql 2개 + collect-settings.sql 2개 + collect-search-cycle.sql 1개) 할 수 있는지 직접 시험한다. DB에 아무것도 남기지 않는다.
 // npm run collect:db-check
 // 필요한 값(.env.local): COLLECT_DATABASE_URL (collector 계정의 연결 문자열. Neon 브랜치에서 시험할 때는 그 브랜치 주소)
 import { neon } from "@neondatabase/serverless";
@@ -99,12 +99,25 @@ await check("collect_runs 직접 읽기", () => denied(() => sql`select id from 
 await check("collect_runs 직접 지우기", () => denied(() => sql`delete from collect_runs where false`));
 
 console.log("함수 실행 권한");
-for (const fn of ["collect_unseen(text[])", "collect_record(jsonb, jsonb)", "collect_enabled()", "collect_log_run(text, jsonb)"]) {
+const FUNCTIONS = ["collect_unseen(text[])", "collect_record(jsonb, jsonb)", "collect_enabled()", "collect_log_run(text, jsonb)", "collect_take_turn()"];
+for (const fn of FUNCTIONS) {
   await check(`${fn}: 누구나(PUBLIC) 실행할 수 없음`, async () => {
     const [r] = await sql`select has_function_privilege('public', ${fn}, 'execute') as ok`;
     if (r.ok) throw new Error("PUBLIC에 실행 권한이 남아 있다. revoke execute ... from public");
   });
 }
+// collect_take_turn은 부르면 차례 카운터가 올라가서(DB에 흔적이 남음) 실행하지 않고 권한만 본다
+await check("collect_take_turn(): collector가 실행할 수 있음 (neon/collect-search-cycle.sql)", async () => {
+  const [r] = await sql`select to_regprocedure('collect_take_turn()') is not null as exists`;
+  if (!r.exists) throw new Error("함수가 없다. neon/collect-search-cycle.sql을 실행한다");
+  const [p] = await sql`select has_function_privilege('collector', 'collect_take_turn()', 'execute') as ok`;
+  if (!p.ok) throw new Error("collector에 실행 권한이 없다");
+});
+await check("collect_seen.keyword 칼럼이 있음 (neon/collect-search-cycle.sql)", async () => {
+  // information_schema는 권한 있는 칼럼만 보여 줘서 collector에겐 늘 비어 보인다. 카탈로그로 본다
+  const [r] = await sql`select exists (select 1 from pg_attribute where attrelid = 'collect_seen'::regclass and attname = 'keyword' and not attisdropped) as ok`;
+  if (!r.ok) throw new Error("칼럼이 없다. neon/collect-search-cycle.sql을 실행한다");
+});
 
 console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");
 process.exit(failed ? 1 : 0);

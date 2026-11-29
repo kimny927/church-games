@@ -46,3 +46,6 @@ next-env.d.ts
 # cloudflare (OpenNext 빌드 결과물, wrangler 로컬 상태)
 .open-next
 .wrangler
+
+# 자동 수집 CPU 측정 녹화본 (chore/collect-cpu-profile의 collect:cpu, 외부 글 내용이라 커밋하지 않음)
+.collect-cpu

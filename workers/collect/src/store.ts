@@ -1,11 +1,11 @@
-// 수집 전용 DB 계정(collector)으로 Neon에 붙는다. 이 계정은 neon/collect.sql의 함수 2개만 실행할 수 있다
+// 수집 전용 DB 계정(collector)으로 Neon에 붙는다. 이 계정은 neon/collect*.sql의 함수 5개만 실행할 수 있다
 // (표를 직접 읽거나 쓰지 못함). 쿼리 1개가 외부 호출 1번이다 (HTTP 드라이버)
 import { neon } from "@neondatabase/serverless";
 import { newGameId } from "../../../src/lib/game-id";
 import type { CollectMeta } from "../../../src/lib/types";
 import type { GameDraft } from "./draft";
 
-export type SeenRecord = { link: string; result: string };
+export type SeenRecord = { link: string; result: string; keyword: string };
 
 export type RunStatus = "ok" | "off" | "failed";
 
@@ -23,6 +23,19 @@ export function createStore(databaseUrl: string) {
         return rows[0]?.on === true;
       } catch (e) {
         throw new StoreError(`설정 확인 실패 (${dbErrorCode(e)})`);
+      }
+    },
+
+    // 이번 검색 차례를 가져가고 카운터를 올린다 (neon/collect-search-cycle.sql). 켜져 있는 걸 확인한 뒤에만 부른다
+    async takeTurn(): Promise<number> {
+      try {
+        const rows = await sql`select collect_take_turn() as turn`;
+        const turn = Number(rows[0]?.turn); // bigint는 문자열로 온다
+        if (!Number.isSafeInteger(turn) || turn < 0) throw new StoreError("검색 차례 값이 이상함");
+        return turn;
+      } catch (e) {
+        if (e instanceof StoreError) throw e;
+        throw new StoreError(`검색 차례 확인 실패 (${dbErrorCode(e)})`);
       }
     },
 

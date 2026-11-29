@@ -1,12 +1,23 @@
 // 무엇을 검색하고, AI에 보내기 전에 무엇을 거를지. 바꾸기 쉽게 한곳에 모은다
 import { compact, spaced } from "./text";
 
-// 매일 날짜순으로 검색해서 새 글을 본다. 키워드 하나가 외부 호출 1번이라 무료 플랜 한도(50)를 생각해 적게 둔다
-export const SEARCH_KEYWORDS = {
-  blog: ["교회 수련회 게임", "교회 레크레이션 게임", "주일학교 게임"],
-  youtube: ["교회 수련회 게임", "교회 레크레이션"],
-};
+// 실행 한 번에 검색은 하나만 한다. 차례마다 키워드A·블로그 → 키워드A·유튜브 → 키워드B·블로그 → … 로 돈다 (decisions 2026-11-29).
+// 한 번에 하는 일(외부 호출·후보 수·CPU)을 줄이려고. 키워드를 늘리면 한 바퀴가 길어질 뿐 한 번의 일은 그대로다
+export const SEARCH_KEYWORDS = ["교회 수련회 게임", "교회 레크레이션 게임", "주일학교 게임"];
 export const RESULTS_PER_KEYWORD = 20;
+
+export type SearchSource = "블로그" | "유튜브";
+export type SearchTurn = { turn: number; keyword: string; source: SearchSource };
+
+// 차례 번호(DB의 collect_settings.search_turn) → 이번에 할 검색. 키워드 목록을 바꿔도 나머지 연산이라 범위를 넘지 않는다
+export function pickSearch(turn: number, keywords: readonly string[] = SEARCH_KEYWORDS): SearchTurn {
+  const t = Number.isSafeInteger(turn) && turn >= 0 ? turn : 0;
+  return {
+    turn: t,
+    keyword: keywords[Math.floor(t / 2) % keywords.length],
+    source: t % 2 === 0 ? "블로그" : "유튜브",
+  };
+}
 export const MAX_AGE_DAYS = 365; // 1년보다 오래된 글은 거른다
 
 // 거르는 말. 놓친 좋은 글은 다음에 또 찾을 수 있지만, 통과한 이단 글은 피해가 크다. 그래서 넉넉하게 거른다.

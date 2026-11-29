@@ -1,8 +1,8 @@
 // 1단계: 검색 → 주소 맞추기 → 중복·이미 본 글·오래된 글·거를 말·주입 흔적·게임 말 없음 거르기.
 // AI(유료·느림·공격받을 수 있음)에 보내기 전에 코드(무료·빠름)로 최대한 거른다.
-// 순서도 코드가 정한다(출처를 번갈아, 최신순). AI의 확신도로 순위를 정하면 주입으로 자리를 차지할 수 있어서
+// 순서도 코드가 정한다(최신순. 출처가 섞이면 번갈아). AI의 확신도로 순위를 정하면 주입으로 자리를 차지할 수 있어서
 import { BudgetExceeded, type SubrequestBudget } from "./budget";
-import { findBlocked, looksLikeGame, looksLikeInjection, MAX_AGE_DAYS, SEARCH_KEYWORDS } from "./rules";
+import { findBlocked, looksLikeGame, looksLikeInjection, MAX_AGE_DAYS, type SearchTurn } from "./rules";
 import { SearchError, searchDaumBlog, searchYouTube, type Candidate } from "./search";
 
 export type CollectEnv = {
@@ -20,15 +20,18 @@ export type FindResult = {
   searched: number;
 };
 
+// search: 이번 차례의 검색 하나 (rules.ts의 pickSearch). 실행 한 번에 검색은 하나만 한다
 export async function findCandidates(
   env: CollectEnv,
   budget: SubrequestBudget,
+  search: Pick<SearchTurn, "keyword" | "source">,
   // filterUnseen: 거르기를 마친 후보 링크 중 아직 안 본 것만 돌려준다 (Worker는 DB에 1번 물어봄, dry-run은 없음)
   opts: { filterUnseen?: (links: string[]) => Promise<Set<string>>; now?: Date } = {},
 ): Promise<FindResult> {
   const searches = [
-    ...SEARCH_KEYWORDS.blog.map((k) => () => searchDaumBlog(k, env.KAKAO_REST_API_KEY, budget.fetch)),
-    ...SEARCH_KEYWORDS.youtube.map((k) => () => searchYouTube(k, env.YOUTUBE_API_KEY, budget.fetch)),
+    search.source === "블로그"
+      ? () => searchDaumBlog(search.keyword, env.KAKAO_REST_API_KEY, budget.fetch)
+      : () => searchYouTube(search.keyword, env.YOUTUBE_API_KEY, budget.fetch),
   ];
   const results = await Promise.allSettled(searches.map((run) => run()));
 

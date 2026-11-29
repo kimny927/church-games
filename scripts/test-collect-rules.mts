@@ -4,11 +4,11 @@
 import assert from "node:assert/strict";
 import { SubrequestBudget } from "../workers/collect/src/budget";
 import { draftGames, judge, type AiDraft, type AskResult } from "../workers/collect/src/draft";
-import { runScheduled, type CollectSummary } from "../workers/collect/src/index";
+import { runCollect, runScheduled, type CollectSummary } from "../workers/collect/src/index";
 import { checkOutput } from "../workers/collect/src/output-check";
-import { findBlocked, looksLikeGame, looksLikeInjection } from "../workers/collect/src/rules";
+import { findBlocked, looksLikeGame, looksLikeInjection, pickSearch, SEARCH_KEYWORDS } from "../workers/collect/src/rules";
 import type { Candidate } from "../workers/collect/src/search";
-import { StoreError, type RunStatus } from "../workers/collect/src/store";
+import { StoreError, type RunStatus, type SeenRecord } from "../workers/collect/src/store";
 import { cleanText } from "../workers/collect/src/text";
 import { normalizeLink } from "../workers/collect/src/url";
 
@@ -196,7 +196,8 @@ await checkAsync("키 오류(401)면 남은 후보에 호출을 쓰지 않고 �
 console.log("켜기/끄기 (가짜 DB, 키 없이)");
 const env = { KAKAO_REST_API_KEY: "", YOUTUBE_API_KEY: "", ANTHROPIC_API_KEY: "", COLLECT_DATABASE_URL: "" };
 const summary: CollectSummary = {
-  searched: 4, found: 2, droppedByCode: {}, aiCalls: 2, drafts: 1, saved: 1, aiDropped: {},
+  search: { turn: 0, source: "블로그", keyword: "교회 수련회 게임" },
+  searched: 1, found: 2, droppedByCode: {}, aiCalls: 2, drafts: 1, saved: 1, aiDropped: {},
   tokens: { input: 1, output: 1 }, subrequests: 6, errors: [],
 };
 // enabled 결과와 기록을 흉내 내는 가짜 store. 진짜 fetch를 부르면 실패하도록 막는다
@@ -233,6 +234,7 @@ await checkAsync("켜져 있으면 수집하고 'ok'로 요약 기록 (제목·�
   assert.equal(r.status, "ok");
   assert.equal(logs[0].status, "ok");
   assert.equal((logs[0].summary as { saved: number }).saved, 1);
+  assert.deepEqual((logs[0].summary as { search: unknown }).search, summary.search); // 화면에 키워드·출처를 보여 준다
   assert.ok(!JSON.stringify(logs[0].summary).includes("http"));
 });
 await checkAsync("수집 중 오류는 우리가 만든 메시지만 'failed'로 기록", async () => {
@@ -245,6 +247,65 @@ await checkAsync("기록이 실패해도 결과는 그대로", async () => {
   const store = { enabled: async () => true, logRun: async () => { throw new StoreError("실행 기록 실패 (42501)"); } };
   const r = await runScheduled(env, store, async () => summary);
   assert.equal(r.status, "ok");
+});
+
+console.log("검색 차례 (키워드A·블로그 → 키워드A·유튜브 → 키워드B·블로그 …)");
+const KW = ["A", "B", "C"];
+check("0 → A·블로그", () => assert.deepEqual(pickSearch(0, KW), { turn: 0, keyword: "A", source: "블로그" }));
+check("1 → A·유튜브", () => assert.deepEqual(pickSearch(1, KW), { turn: 1, keyword: "A", source: "유튜브" }));
+check("2 → B·블로그", () => assert.deepEqual(pickSearch(2, KW), { turn: 2, keyword: "B", source: "블로그" }));
+check("5 → C·유튜브", () => assert.deepEqual(pickSearch(5, KW), { turn: 5, keyword: "C", source: "유튜브" }));
+check("6 → 한 바퀴 돌아 A·블로그", () => assert.deepEqual(pickSearch(6, KW), { turn: 6, keyword: "A", source: "블로그" }));
+check("이상한 값(음수·NaN)은 0번 차례", () => {
+  assert.equal(pickSearch(-1, KW).keyword, "A");
+  assert.equal(pickSearch(Number.NaN, KW).source, "블로그");
+});
+check("실제 키워드 목록으로 모든 차례가 비지 않음", () => {
+  for (let t = 0; t < SEARCH_KEYWORDS.length * 2; t++) assert.ok(pickSearch(t).keyword);
+});
+
+console.log("수집 한 번 (가짜 DB·가짜 검색·가짜 AI, 키 없이)");
+// 차례 1(첫 키워드·유튜브)에서 유튜브만 1번 검색하고, AI가 판단한 글을 키워드와 함께 '본 글'로 남기는지
+await checkAsync("이번 차례의 검색 하나만 하고, 본 글에 키워드를 남김", async () => {
+  const real = globalThis.fetch;
+  const hosts: string[] = [];
+  const today = new Date().toISOString();
+  const aiDraft = {
+    isGame: false, confidence: 0.9, suspicious: false, gameTypes: [], budget: "무료", ages: [], duration: "10분 이내",
+    groupSize: "소그룹(~10명)", tags: [], summary: "소개", supplies: null,
+  };
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    hosts.push(url.hostname);
+    if (url.hostname === "www.googleapis.com") {
+      return Response.json({ items: [{ id: { videoId: "abcdefghijk" }, snippet: { title: "교회 레크레이션 게임 모음", description: "", publishedAt: today } }] });
+    }
+    if (url.hostname === "api.anthropic.com") {
+      return Response.json({
+        id: "msg_test", type: "message", role: "assistant", model: "claude-haiku-5-5", stop_reason: "end_turn", stop_sequence: null,
+        content: [{ type: "text", text: JSON.stringify(aiDraft) }], usage: { input_tokens: 1, output_tokens: 1 },
+      });
+    }
+    throw new Error(`예상하지 않은 호출: ${url.hostname}`);
+  }) as typeof fetch;
+
+  let turns = 0;
+  const recorded: SeenRecord[][] = [];
+  const store = {
+    takeTurn: async () => (turns++, 1),
+    unseen: async (links: string[]) => new Set(links),
+    record: async (_drafts: unknown[], seen: SeenRecord[]) => (recorded.push(seen), 0),
+  };
+  try {
+    const s = await runCollect(env, store);
+    assert.equal(turns, 1, "차례는 한 번만 가져간다");
+    assert.deepEqual(s.search, { turn: 1, keyword: SEARCH_KEYWORDS[0], source: "유튜브" });
+    assert.equal(s.searched, 1);
+    assert.deepEqual(hosts, ["www.googleapis.com", "api.anthropic.com"], "카카오는 부르지 않는다");
+    assert.deepEqual(recorded, [[{ link: "https://www.youtube.com/watch?v=abcdefghijk", result: "AI: 게임 아님", keyword: SEARCH_KEYWORDS[0] }]]);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 
 console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");

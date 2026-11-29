@@ -43,7 +43,12 @@
   - 탭마다 20개씩 보여 주고 주소는 `?status=approved&page=2`처럼 쓴다. 관리자 화면이고 쪽 번호가 필요해서 offset 방식으로 한다
   - 순서가 매번 같도록 정렬 끝에 `id`를 붙인다. 개수는 지금 쓰는 `countGamesByStatus`로 센다. 범위를 넘은 쪽 번호는 마지막 쪽으로 보낸다
   - 모바일에서는 [이전]·[다음] 버튼과 `3 / 12쪽` 표시
+- [ ] 자동 수집 검색 순환 (2026-11-29 끼워 넣음, ③보다 먼저. SQL 실행 + `collect:deploy` 필요)
+  - 첫 실행에서 블로그 잡음이 많고 CPU가 64ms(한도 10ms)여서, 실행 한 번에 검색 하나만 하고 키워드A·블로그 → 키워드A·유튜브 → 키워드B·블로그 … 로 돌린다 (decisions 2026-11-29)
+  - 차례는 DB 카운터(`collect_take_turn`), `collect_seen`에 키워드를 남긴다 (`neon/collect-search-cycle.sql`)
+  - 배포 다음 날 CPU를 다시 본다. 아직 10ms를 넘으면 CPU 측정(`chore/collect-cpu-profile` 로컬 브랜치에 보관)을 이어 간다
 - [ ] ③ 자동 수집 시각·주기를 화면에서 바꾸기 (SQL 실행 + `collect:deploy` 필요)
+  - 검색 차례는 카운터라서 주기를 바꿔도 맞물린다
   - Cloudflare cron은 배포할 때 정해져서, 실행 중에 바꾸려면 사이트에 Cloudflare API 토큰을 넣어야 한다. 그래서 cron은 매시 정각(`0 * * * *`)에 깨우기만 하고, 언제 돌지는 DB 설정으로 정한다
   - `collect_settings`에 `run_hour`(KST 0~23시)와 `every_days`(1·2·3·7일) 칼럼을 추가한다. collector용 함수 `collect_due()`는 'run'·'off'·'wait' 중 하나를 돌려준다. 정해진 시각이고 마지막 성공에서 정한 날수가 지났을 때만 'run'이다
   - 'wait'는 DB에 기록하지 않는다. 기록하면 하루 24줄이 쌓여서 60줄 기록이 2~3일 만에 밀린다. 'off'는 정해진 시각에만 기록한다

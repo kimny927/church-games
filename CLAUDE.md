@@ -70,7 +70,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 
 **자동화:**
 - GitHub Actions: PR 빌드 CI(`ci.yml`)만. 비밀값을 넣지 않는다 (공개 저장소라 로그가 공개됨)
-- 자동 수집: 수집 전용 Worker(`workers/collect/`)의 cron, 하루 1번 최대 3개 (2026-11-28 운영에서 켬, 관리자 화면 `/admin/collect`에서 켜기/끄기). 이유는 `docs/decisions.md` 2026-11-25
+- 자동 수집: 수집 전용 Worker(`workers/collect/`)의 cron, 하루 1번 검색 하나(키워드·출처 차례로 돎)·최대 3개 (2026-11-28 운영에서 켬, 관리자 화면 `/admin/collect`에서 켜기/끄기). 이유는 `docs/decisions.md` 2026-11-25
 
 **인증:**
 - 관리자 (3주차): Better Auth 이메일+비밀번호. 역할 `owner`(최고 관리자) / `admin`(관리자), 공개 가입 금지, 해시는 Web Crypto PBKDF2. 이유는 `docs/decisions.md` 2026-11-19
@@ -85,12 +85,12 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - `npm run preview`: Cloudflare Workers 런타임으로 로컬 실행 (배포 환경에서만 생기는 문제 확인용)
 - `npm run deploy`: 수동 배포 (평소에는 main 병합 시 자동 배포)
 - `npm run db:check`: Neon 연결 확인 (`.env.local`의 `DATABASE_URL` 사용, 상태별 게임 개수 출력)
-- `npm run collect:dry-run`: 자동 수집을 로컬에서 돌려 후보·거른 글·AI 초안·AI가 버린 글과 비용을 출력 (DB에 안 씀, `.env.local`의 검색 API 키·`ANTHROPIC_API_KEY` 사용)
+- `npm run collect:dry-run`: 자동 수집을 로컬에서 돌려 (`-- --turn <n>`으로 검색 차례 고름, 기본 0) 후보·거른 글·AI 초안·AI가 버린 글과 비용을 출력 (DB에 안 씀, `.env.local`의 검색 API 키·`ANTHROPIC_API_KEY` 사용)
 - `npm run test:collect`: 자동 수집의 글 정리·거르기·주소 맞추기·AI 출력 검사·통과 조건 테스트 (키 없이 돎, AI는 가짜 응답). 거르기 규칙이나 프롬프트를 바꾸면 반드시 돌린다
 - `npm run collect:redteam`: 공격 글 15개를 코드 거르기 → 실제 Haiku → 출력 검사로 돌려 어디에서 걸렸는지 표로 출력 (호출 15번 이하, 1센트 아래). 프롬프트나 거르기 규칙을 바꾸면 돌린다
 - `npm run collect:dev`: 수집 Worker를 로컬에서 띄움 (`wrangler dev --test-scheduled`, `workers/collect/.dev.vars` 필요). 다른 터미널에서 `curl http://localhost:8787/__scheduled`로 한 번 돌린다. **실제 DB에 대기 게임을 넣으므로 Neon 테스트 브랜치 주소로**. 꺼져 있으면 'off'만 기록하고 끝나므로, 시험하려면 그 브랜치에서 `update collect_settings set enabled = true`
 - `npm run collect:deploy`: 수집 Worker 수동 배포 (사이트와 달리 자동 배포하지 않음). Secret은 `npx wrangler secret put <이름> -c workers/collect/wrangler.jsonc`
-- `npm run collect:db-check`: 수집 전용 DB 계정(collector)이 함수 4개만 실행하고 표는 읽거나 쓰지 못하는지 시험 (`.env.local`의 `COLLECT_DATABASE_URL`, DB에 아무것도 남기지 않음). `neon/collect.sql`·`neon/collect-settings.sql`을 실행하거나 고친 뒤 돌린다
+- `npm run collect:db-check`: 수집 전용 DB 계정(collector)이 함수 5개만 실행하고 표는 읽거나 쓰지 못하는지 시험 (`.env.local`의 `COLLECT_DATABASE_URL`, DB에 아무것도 남기지 않음. `collect_take_turn`은 카운터가 올라가서 권한만 봄). `neon/collect*.sql`을 실행하거나 고친 뒤 돌린다
 - `npx tsx --env-file=.env.local scripts/auth-sql.mts > neon/auth.sql`: Better Auth 테이블 SQL 생성 (DB는 읽기만, Better Auth 업그레이드 후 다시 실행)
 - `npx tsx --env-file=.env.local scripts/admin-create-owner.mts <이메일> [닉네임]`: 첫 최고 관리자 생성, 임시 비밀번호 출력 (닉네임을 빼면 이메일 앞부분)
 - `scripts/test-admin-auth.sh`: 관리자 인증·권한 시나리오 테스트. `npm run preview`를 띄운 뒤 실행 (`@test.local` 테스트 계정을 만들고 끝나면 지움). 인증·권한을 바꾼 PR마다 돌린다
@@ -138,20 +138,21 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 
 **자동 수집 (`workers/collect/src/`):** Next.js 코드(`@/` 경로, `next/*`)를 쓰지 않는다. 수집 전용 Worker에서 돈다
 - `search.ts`: 카카오 Daum 블로그·유튜브 검색 API → 후보 (네이버 검색 API는 쓰지 않음, decisions 2026-11-25). 유튜브 키는 주소가 아니라 헤더로
-- `rules.ts`: 검색 키워드, 거를 말(이단·광고), 게임 관련 말(없으면 거름), 주입 흔적 패턴. 이단 단체 이름은 심의에서 발견할 때마다 추가한다. `candidates.ts`: 검색 → 주소 맞추기 → 거르기 → 순서(출처를 번갈아 최신순, AI 확신도로 정하지 않음)
+- `rules.ts`: 검색 키워드(블로그·유튜브 공통 목록)와 `pickSearch`(차례 → 키워드·출처: 0=키워드A·블로그, 1=키워드A·유튜브, 2=키워드B·블로그 …), 거를 말(이단·광고), 게임 관련 말(없으면 거름), 주입 흔적 패턴. 이단 단체 이름은 심의에서 발견할 때마다 추가한다. `candidates.ts`: 이번 차례의 검색 하나 → 주소 맞추기 → 거르기 → 순서(최신순, AI 확신도로 정하지 않음)
 - `text.ts`: 태그·엔티티·안 보이는 문자 제거, NFKC. 비교용 `compact`(붙여 씀, 우회 잡기)·`spaced`(짧은 낱말은 낱말 시작에서만)
 - `url.ts`: 네이버 블로그·유튜브 주소를 한 모양으로 (중복 확인). `budget.ts`: 외부 호출 예산 40 (무료 플랜 50)
 - `draft.ts`: Claude Haiku(`claude-haiku-5-5`, effort low)가 후보 하나씩 게임 여부·선택지·소개글·준비물을 구조화 출력(zod)으로 낸다. 받을 게임 범위는 프롬프트(`SYSTEM`)에서 정한다(교회 모임 전반, 어르신 포함). 호출은 `budget.fetch`로 세고 재시도 0, 최대 10번, 통과 3개면 멈춤, 키 오류면 바로 멈춤. 선택지는 `src/lib/types.ts`의 `FILTERS`를 그대로 쓴다
   - 통과 조건(`judge`): 게임 && 의심 아님 && 확신 0.7 이상(문턱으로만) && 출력 검사 통과. 이름·링크·썸네일은 후보에서
 - `output-check.ts`: AI 출력의 링크·도메인·전화·이메일·오픈채팅·@아이디, 거를 말, 주입 흔적, 길이(소개글 20~200자, 준비물 100자)를 검사해 걸리면 버린다 (고치지 않음)
 - 오류는 우리가 만든 메시지나 종류만 남긴다 (요청 주소·응답 본문·비밀값을 로그에 남기지 않음)
-- `index.ts`: Worker 진입점(`scheduled`). 검색 → 거르기 → 안 본 글만 → AI → 저장. 로그에는 개수·호출 수·토큰만 (글 제목·링크·비밀값 X). AI가 판단한 글만 '본 글'로 남기고 호출 오류는 다음 날 다시
-- `store.ts`: 수집 전용 계정(collector)으로 `collect_unseen`·`collect_record`만 부른다. 초안의 심의 참고 정보(원문 요약·검색어·확신도·글 날짜·AI 원래 소개글 `aiSummary`)는 `collect_meta`에. 오류는 Postgres 코드만 남긴다
+- `index.ts`: Worker 진입점(`scheduled`). 켜져 있으면 차례 가져가기(`collect_take_turn`, 검색이 실패해도 넘어감) → 검색 하나 → 거르기 → 안 본 글만 → AI → 저장. 로그에는 개수·호출 수·토큰만 (글 제목·링크·비밀값 X). AI가 판단한 글만 '본 글'로(키워드와 함께) 남기고 호출 오류는 다음 날 다시. 실행 기록 요약에 차례·출처·키워드
+- `store.ts`: 수집 전용 계정(collector)으로 `collect_enabled`·`collect_take_turn`·`collect_unseen`·`collect_record`·`collect_log_run`만 부른다. 초안의 심의 참고 정보(원문 요약·검색어·확신도·글 날짜·AI 원래 소개글 `aiSummary`)는 `collect_meta`에. 오류는 Postgres 코드만 남긴다
 - `workers/collect/wrangler.jsonc`: `church-games-collect`, 공개 주소 없음(`workers_dev: false`), cron `0 21 * * *`(06:00 KST). 깨어나면 `collect_enabled()`부터 확인해 꺼져 있으면 'off'만 기록 (`index.ts`의 `runScheduled`, 설정을 못 읽어도 꺼짐). 로컬 비밀값은 `workers/collect/.dev.vars`(커밋 금지)
 - `src/lib/game-id.ts`: 게임 id 생성. 사이트(`db.ts`)와 수집 Worker가 같이 쓴다
 - 3단계 PR ①(#23, 끝): 위 Worker·DB. 운영 DB에 `neon/collect.sql` 실행·`collect:db-check` 통과, Secret 4개, `collect:deploy`(cron 없음)까지 2026-11-28 반영. 로컬 `collect:dev`는 `.dev.vars`의 테스트 브랜치(`collect-test`) 주소로
 - PR ②(#24, 끝): 심의 세부 'AI 초안'(`src/components/admin/CollectDraft.tsx`)과 승인 전 '원본 확인' 체크. 체크 여부는 저장하지 않는다(decisions 2026-11-28). AI 소개글은 `collect_meta.aiSummary`에 추천 문구로 남고 수정 화면에서 복사·'소개글에 넣기'. `collect:deploy`까지 반영
-- PR ③(#25, 끝): 관리자 화면 on/off·실행 기록(`neon/collect-settings.sql`), cron 켬. 운영 DB에 `collect-settings.sql` → `collect:db-check` 21개 통과 → `collect:deploy` → 화면에서 켜기까지 2026-11-28 반영. 남은 일: 첫 실행(11-29 06:00) 기록·Cloudflare 대시보드 CPU 10ms 확인
+- PR ③(#25, 끝): 관리자 화면 on/off·실행 기록(`neon/collect-settings.sql`), cron 켬. 운영 DB에 `collect-settings.sql` → `collect:db-check` 21개 통과 → `collect:deploy` → 화면에서 켜기까지 2026-11-28 반영. 첫 실행(11-29 06:01) ok: 검색 5번·후보 72·AI 10번·저장 1, CPU 64ms(한도 10ms 넘음)
+- 검색 순환(`neon/collect-search-cycle.sql`, decisions 2026-11-29): 실행 한 번에 검색 하나. 반영 순서는 SQL(`collect-test` → 운영) → `collect:db-check` → `collect:deploy`. CPU가 그래도 10ms를 넘으면 로컬 브랜치 `chore/collect-cpu-profile`(녹화·재생 CPU 측정 스크립트, WIP)을 이어 간다
 
 **GitHub Actions:**
 - `.github/workflows/ci.yml`: PR·main push마다 lint + build
@@ -174,7 +175,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - 시간: 진선이가 월 5~15개 정도 입력 가능
 
 **B. 자동 수집 (운영 중, `/admin/collect`에서 켜기/끄기)**
-- 수집 전용 Worker의 cron이 하루 1번, 최대 3개
+- 수집 전용 Worker의 cron이 하루 1번, 키워드 하나로 블로그나 유튜브 한 곳을 검색 (키워드A·블로그 → 키워드A·유튜브 → 키워드B·블로그 …), 최대 3개
 - 카카오 Daum 블로그·유튜브 공식 검색 API로 키워드 검색 (RSS는 아는 채널만 볼 수 있어서)
 - 코드로 거른 뒤 Claude Haiku가 게임인지 판단하고 초안 작성 → Neon에 저장 (status: 'pending', `auto_scraped` true)
 - 진선이 심의 후 승인 필요. 자동 승인은 하지 않는다
@@ -229,6 +230,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - 지금은 `games` 테이블만 있다. 회원·댓글·후기는 로그인 방식을 정하는 4주차에 추가.
 - 자동 수집용(`neon/collect.sql`, 운영 DB에 실행함 2026-11-28): `collect_seen`(AI까지 보낸 글의 링크·결과), `games.collect_meta`(jsonb, 심의 참고, 관리자 화면만), 함수 `collect_unseen`·`collect_record`(security definer, 상태 `pending`·`auto_scraped` true 고정, 한 번에 3개까지), 계정 `collector`(함수만 실행, 콘솔이 아니라 SQL로 만듦)
 - 켜기/끄기(`neon/collect-settings.sql`, 운영 DB에 실행함 2026-11-28): `collect_settings`(한 줄, `enabled` 기본 false·`updated_by`·`updated_at`), `collect_runs`(ok/off/failed·요약 jsonb, 최근 60개), collector용 함수 `collect_enabled`·`collect_log_run`(4KB 넘는 요약 거절). 사이트(소유자 계정)는 표를 직접 읽고 씀
+- 검색 순환(`neon/collect-search-cycle.sql`, 운영 DB 실행 전): `collect_settings.search_turn`(차례 카운터), `collect_seen.keyword`(키워드별 성적용, 예전 기록 null), 함수 `collect_take_turn`(읽고 1 올림), `collect_record`가 키워드도 저장
 - 심의 칼럼: `status`('pending'/'approved'/'rejected'), `auto_scraped`(A방식 false / B방식 true), `created_by`(등록한 관리자), `approved_by`, `approved_at`, `rejection_reason`(거절 시 필수, DB 제약조건), `admin_notes`, `updated_at`(트리거로 자동 갱신)
 - 원본 링크는 `link` 칼럼 (별도 `source_url` 없음)
 - 썸네일은 `thumbnail_url` 칼럼. 원본 사이트의 이미지 주소만 저장하고 파일은 복사하지 않는다 (사용자 카드·상세는 있을 때만, 관리자 심의 세부는 없으면 '썸네일 없음')
