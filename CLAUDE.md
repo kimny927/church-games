@@ -152,7 +152,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - 3단계 PR ①(#23, 끝): 위 Worker·DB. 운영 DB에 `neon/collect.sql` 실행·`collect:db-check` 통과, Secret 4개, `collect:deploy`(cron 없음)까지 2026-11-28 반영. 로컬 `collect:dev`는 `.dev.vars`의 테스트 브랜치(`collect-test`) 주소로
 - PR ②(#24, 끝): 심의 세부 'AI 초안'(`src/components/admin/CollectDraft.tsx`)과 승인 전 '원본 확인' 체크. 체크 여부는 저장하지 않는다(decisions 2026-11-28). AI 소개글은 `collect_meta.aiSummary`에 추천 문구로 남고 수정 화면에서 복사·'소개글에 넣기'. `collect:deploy`까지 반영
 - PR ③(#25, 끝): 관리자 화면 on/off·실행 기록(`neon/collect-settings.sql`), cron 켬. 운영 DB에 `collect-settings.sql` → `collect:db-check` 21개 통과 → `collect:deploy` → 화면에서 켜기까지 2026-11-28 반영. 첫 실행(11-29 06:01) ok: 검색 5번·후보 72·AI 10번·저장 1, CPU 64ms(한도 10ms 넘음)
-- 검색 순환(`neon/collect-search-cycle.sql`, decisions 2026-11-29): 실행 한 번에 검색 하나. 반영 순서는 SQL(`collect-test` → 운영) → `collect:db-check` → `collect:deploy`. CPU가 그래도 10ms를 넘으면 로컬 브랜치 `chore/collect-cpu-profile`(녹화·재생 CPU 측정 스크립트, WIP)을 이어 간다
+- 검색 순환(#32, `neon/collect-search-cycle.sql`, decisions 2026-11-29): 실행 한 번에 검색 하나. SQL(`collect-test` 시험 → 운영) → `collect:db-check` 24개 통과 → `collect:deploy`까지 2026-11-29 반영 (첫 차례는 11-30 06:00). CPU가 그래도 10ms를 넘으면 로컬 브랜치 `chore/collect-cpu-profile`(녹화·재생 CPU 측정 스크립트, WIP)을 이어 간다
 
 **GitHub Actions:**
 - `.github/workflows/ci.yml`: PR·main push마다 lint + build
@@ -230,7 +230,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - 지금은 `games` 테이블만 있다. 회원·댓글·후기는 로그인 방식을 정하는 4주차에 추가.
 - 자동 수집용(`neon/collect.sql`, 운영 DB에 실행함 2026-11-28): `collect_seen`(AI까지 보낸 글의 링크·결과), `games.collect_meta`(jsonb, 심의 참고, 관리자 화면만), 함수 `collect_unseen`·`collect_record`(security definer, 상태 `pending`·`auto_scraped` true 고정, 한 번에 3개까지), 계정 `collector`(함수만 실행, 콘솔이 아니라 SQL로 만듦)
 - 켜기/끄기(`neon/collect-settings.sql`, 운영 DB에 실행함 2026-11-28): `collect_settings`(한 줄, `enabled` 기본 false·`updated_by`·`updated_at`), `collect_runs`(ok/off/failed·요약 jsonb, 최근 60개), collector용 함수 `collect_enabled`·`collect_log_run`(4KB 넘는 요약 거절). 사이트(소유자 계정)는 표를 직접 읽고 씀
-- 검색 순환(`neon/collect-search-cycle.sql`, 운영 DB 실행 전): `collect_settings.search_turn`(차례 카운터), `collect_seen.keyword`(키워드별 성적용, 예전 기록 null), 함수 `collect_take_turn`(읽고 1 올림), `collect_record`가 키워드도 저장
+- 검색 순환(`neon/collect-search-cycle.sql`, 운영 DB에 실행함 2026-11-29): `collect_settings.search_turn`(차례 카운터), `collect_seen.keyword`(키워드별 성적용, 예전 기록 null), 함수 `collect_take_turn`(읽고 1 올림), `collect_record`가 키워드도 저장
 - 심의 칼럼: `status`('pending'/'approved'/'rejected'), `auto_scraped`(A방식 false / B방식 true), `created_by`(등록한 관리자), `approved_by`, `approved_at`, `rejection_reason`(거절 시 필수, DB 제약조건), `admin_notes`, `updated_at`(트리거로 자동 갱신)
 - 원본 링크는 `link` 칼럼 (별도 `source_url` 없음)
 - 썸네일은 `thumbnail_url` 칼럼. 원본 사이트의 이미지 주소만 저장하고 파일은 복사하지 않는다 (사용자 카드·상세는 있을 때만, 관리자 심의 세부는 없으면 '썸네일 없음')
