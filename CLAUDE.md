@@ -145,14 +145,14 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
   - 통과 조건(`judge`): 게임 && 의심 아님 && 확신 0.7 이상(문턱으로만) && 출력 검사 통과. 이름·링크·썸네일은 후보에서
 - `output-check.ts`: AI 출력의 링크·도메인·전화·이메일·오픈채팅·@아이디, 거를 말, 주입 흔적, 길이(소개글 20~200자, 준비물 100자)를 검사해 걸리면 버린다 (고치지 않음)
 - 오류는 우리가 만든 메시지나 종류만 남긴다 (요청 주소·응답 본문·비밀값을 로그에 남기지 않음)
-- `index.ts`: Worker 진입점(`scheduled`). 켜져 있으면 차례 가져가기(`collect_take_turn`, 검색이 실패해도 넘어감) → 검색 하나 → 거르기 → 안 본 글만 → AI → 저장. 로그에는 개수·호출 수·토큰만 (글 제목·링크·비밀값 X). AI가 판단한 글만 '본 글'로(키워드와 함께) 남기고 호출 오류는 다음 날 다시. 실행 기록 요약에 차례·출처·키워드
+- `index.ts`: Worker 진입점. `scheduled`(cron)는 DO(`Collector`)에 예정 시각만 넘기고, 수집은 DO `alarm()`에서 한다 (cron CPU 10ms 한도, decisions 2026-12-01). 알람 중복·재시도는 수집 전에 `pending`을 지워 최대 한 번만. 켜져 있으면 차례 가져가기(`collect_take_turn`, 검색이 실패해도 넘어감) → 검색 하나 → 거르기 → 안 본 글만 → AI → 저장. 로그에는 개수·호출 수·토큰만 (글 제목·링크·비밀값 X). AI가 판단한 글만 '본 글'로(키워드와 함께) 남기고 호출 오류는 다음 날 다시. 실행 기록 요약에 차례·출처·키워드
 - `store.ts`: 수집 전용 계정(collector)으로 `collect_enabled`·`collect_take_turn`·`collect_unseen`·`collect_record`·`collect_log_run`만 부른다. 초안의 심의 참고 정보(원문 요약·검색어·확신도·글 날짜·AI 원래 소개글 `aiSummary`)는 `collect_meta`에. 오류는 Postgres 코드만 남긴다
-- `workers/collect/wrangler.jsonc`: `church-games-collect`, 공개 주소 없음(`workers_dev: false`), cron `0 21 * * *`(06:00 KST). 깨어나면 `collect_enabled()`부터 확인해 꺼져 있으면 'off'만 기록 (`index.ts`의 `runScheduled`, 설정을 못 읽어도 꺼짐). 로컬 비밀값은 `workers/collect/.dev.vars`(커밋 금지)
+- `workers/collect/wrangler.jsonc`: `church-games-collect`, 공개 주소 없음(`workers_dev: false`), cron `0 21 * * *`(06:00 KST), DO 바인딩 `COLLECTOR`(SQLite 방식, 무료 플랜은 이것만). 깨어나면 `collect_enabled()`부터 확인해 꺼져 있으면 'off'만 기록 (`index.ts`의 `runScheduled`, 설정을 못 읽어도 꺼짐). 로컬 비밀값은 `workers/collect/.dev.vars`(커밋 금지)
 - `src/lib/game-id.ts`: 게임 id 생성. 사이트(`db.ts`)와 수집 Worker가 같이 쓴다
 - 3단계 PR ①(#23, 끝): 위 Worker·DB. 운영 DB에 `neon/collect.sql` 실행·`collect:db-check` 통과, Secret 4개, `collect:deploy`(cron 없음)까지 2026-11-28 반영. 로컬 `collect:dev`는 `.dev.vars`의 테스트 브랜치(`collect-test`) 주소로
 - PR ②(#24, 끝): 심의 세부 'AI 초안'(`src/components/admin/CollectDraft.tsx`)과 승인 전 '원본 확인' 체크. 체크 여부는 저장하지 않는다(decisions 2026-11-28). AI 소개글은 `collect_meta.aiSummary`에 추천 문구로 남고 수정 화면에서 복사·'소개글에 넣기'. `collect:deploy`까지 반영
 - PR ③(#25, 끝): 관리자 화면 on/off·실행 기록(`neon/collect-settings.sql`), cron 켬. 운영 DB에 `collect-settings.sql` → `collect:db-check` 21개 통과 → `collect:deploy` → 화면에서 켜기까지 2026-11-28 반영. 첫 실행(11-29 06:01) ok: 검색 5번·후보 72·AI 10번·저장 1, CPU 64ms(한도 10ms 넘음)
-- 검색 순환(#32, `neon/collect-search-cycle.sql`, decisions 2026-11-29): 실행 한 번에 검색 하나. SQL(`collect-test` 시험 → 운영) → `collect:db-check` 24개 통과 → `collect:deploy`까지 2026-11-29 반영 (첫 차례는 11-30 06:00). CPU가 그래도 10ms를 넘으면 로컬 브랜치 `chore/collect-cpu-profile`(녹화·재생 CPU 측정 스크립트, WIP)을 이어 간다
+- 검색 순환(#32, `neon/collect-search-cycle.sql`, decisions 2026-11-29): 실행 한 번에 검색 하나. SQL(`collect-test` 시험 → 운영) → `collect:db-check` 24개 통과 → `collect:deploy`까지 2026-11-29 반영 (첫 차례는 11-30 06:00). 11-30 실행도 CPU 63ms라 DO 알람으로 옮김 (배포 전, dev-plan). 로컬 브랜치 `chore/collect-cpu-profile`(CPU 측정 스크립트, WIP)은 참고용
 
 **GitHub Actions:**
 - `.github/workflows/ci.yml`: PR·main push마다 lint + build
@@ -223,7 +223,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - 스크래핑할 때 각 사이트의 `robots.txt`와 이용약관 확인 (무단 크롤링 방지).
 - 자동 수집은 공식 API(검색 API·RSS) 우선, HTML 파싱은 최후의 수단 (부하 고려). 지금은 페이지를 직접 가져오지 않는다 (썸네일도 검색 API가 주는 것).
 - 자동 수집 글은 믿을 수 없는 데이터다. AI에는 제목과 짧은 요약만 넣고, AI 판단은 후보를 버리는 데만 쓴다 (통과시키지 않음). 링크·이름·순서는 코드가 정한다.
-- Cloudflare Workers 무료 플랜은 요청당 CPU 시간 10ms, 외부 호출(subrequest) 50개로 제한된다 (응답 대기 시간은 CPU에 안 들어감, 2026-11 공식 문서 기준). 자동 수집은 `budget.ts`로 외부 호출을 세고, 목표를 하루 3개로 줄여 이 한도에 맞춘다.
+- Cloudflare Workers 무료 플랜은 요청당 CPU 시간 10ms, 외부 호출(subrequest) 50개로 제한된다 (응답 대기 시간은 CPU에 안 들어감, 2026-11 공식 문서 기준). 자동 수집은 `budget.ts`로 외부 호출을 세고, 목표를 하루 3개로 줄여 이 한도에 맞춘다. CPU는 수집을 DO 알람에서 돌려 cron의 10ms 한도를 피한다 (무료 플랜 DO 한도는 문서가 모호함, decisions 2026-12-01).
 - Firebase Storage 5GB 무료 한계 모니터링 (초과 시 월 ~$2 추가 비용).
 
 ## Neon DB 스키마 (`neon/schema.sql`)
