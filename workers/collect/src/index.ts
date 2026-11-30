@@ -1,4 +1,5 @@
 // 수집 전용 Worker (church-games-collect). cron이 하루 1번 깨운다. 공개 주소는 없다 (workers_dev: false)
+// cron은 Durable Object(Collector)에 '시작'만 알리고, 수집은 DO 알람에서 한다: 무료 플랜 cron은 CPU 10ms까지인데 수집은 63ms라서 (decisions 2026-12-01)
 // 켜져 있는지 확인(관리자 화면 /admin/collect) → 이번 차례의 검색 하나(키워드·출처를 차례로 돎) → 코드로 거르기 → 안 본 글만
 // → AI 판단·초안 → 대기로 저장 → 실행 기록.
 // 사람이 심의해야 공개된다
@@ -17,7 +18,19 @@ export type Env = {
 };
 
 // workers-types를 따로 설치하지 않으려고 쓰는 부분만 적는다
-type ScheduledContext = { waitUntil(p: Promise<unknown>): void };
+type ScheduledController = { scheduledTime: number };
+type CollectorNamespace = {
+  idFromName(name: string): unknown;
+  get(id: unknown): { fetch(url: string, init?: RequestInit): Promise<Response> };
+};
+export type CollectorStorage = {
+  get<T>(key: string): Promise<T | undefined>;
+  put<T>(key: string, value: T): Promise<void>;
+  delete(key: string): Promise<boolean>;
+  setAlarm(time: number): Promise<void>;
+  sync(): Promise<void>;
+};
+type WorkerEnv = Env & { COLLECTOR: CollectorNamespace };
 
 export type CollectSummary = {
   search: SearchTurn; // 이번 차례의 키워드·출처
@@ -135,19 +148,60 @@ function countBy(list: string[]) {
   return out;
 }
 
+// 로그에는 개수·호출 수만 (글 제목·링크·비밀값은 남기지 않는다). 실패는 실행 기록(collect_runs)과 오류 로그로 보인다
+async function collectAndLog(env: Env) {
+  const r = await runScheduled(env);
+  if (r.status === "ok") console.log(JSON.stringify({ collect: "ok", ...r.summary }));
+  else if (r.status === "off") console.log(JSON.stringify({ collect: "off" }));
+  else console.error(JSON.stringify({ collect: "failed", error: r.error }));
+}
+
+const ALARM_DELAY_MS = 1000;
+
+// 수집을 알람에서 돌리는 Durable Object. 하나만 쓴다 (이름 "collector").
+// 알람과 cron은 같은 일로 두 번 올 수 있다 → 한 번 온 cron은 한 번만, 시작한 수집은 다시 하지 않는다 (최대 한 번).
+// 중간에 죽으면 그날은 건너뛰고 다음 날 다시 돈다: 두 번 돌아 AI 비용과 검색 차례를 쓰는 것보다 낫다.
+// cloudflare:workers를 import하지 않는 일반 클래스라 npm run test:collect에서 그대로 시험한다
+export class Collector {
+  constructor(
+    private readonly state: { storage: CollectorStorage },
+    private readonly env: Env,
+    private readonly run: (env: Env) => Promise<void> = collectAndLog, // 테스트에서 가짜로 바꾼다
+  ) {}
+
+  // cron이 부른다. 본문은 cron 예정 시각(ms). 같은 시각이 다시 오면 무시한다
+  async fetch(request: Request): Promise<Response> {
+    const at = Number(await request.text());
+    if (!Number.isSafeInteger(at) || at <= 0) return new Response("bad time", { status: 400 });
+    const { storage } = this.state;
+    const last = await storage.get<number>("lastScheduled");
+    if (last !== undefined && at <= last) return new Response("duplicate");
+    await storage.put("lastScheduled", at);
+    await storage.put("pending", at);
+    await storage.setAlarm(Date.now() + ALARM_DELAY_MS);
+    return new Response("started");
+  }
+
+  async alarm(): Promise<void> {
+    const { storage } = this.state;
+    if ((await storage.get<number>("pending")) === undefined) return; // 재시도·중복 알람
+    // 수집 전에 지우고 디스크에 남는 것까지 기다린다. 수집 중에 죽어도 재시도가 다시 돌지 않게
+    await storage.delete("pending");
+    await storage.sync();
+    await this.run(this.env);
+  }
+}
+
+// cron이 하는 일 전부: DO에 예정 시각을 넘긴다. 실패하면 던진다 (대시보드에 cron 실패로 보이게)
+export async function startCollect(scheduledTime: number, env: Pick<WorkerEnv, "COLLECTOR">): Promise<void> {
+  const collector = env.COLLECTOR.get(env.COLLECTOR.idFromName("collector"));
+  const res = await collector.fetch("https://collector/start", { method: "POST", body: String(scheduledTime) });
+  if (!res.ok) throw new Error(`수집 시작 실패 (${res.status})`);
+}
+
 const worker = {
-  async scheduled(_controller: unknown, env: Env, ctx: ScheduledContext) {
-    ctx.waitUntil(
-      runScheduled(env).then((r) => {
-        // 로그에는 개수·호출 수만 (글 제목·링크·비밀값은 남기지 않는다)
-        if (r.status === "ok") console.log(JSON.stringify({ collect: "ok", ...r.summary }));
-        else if (r.status === "off") console.log(JSON.stringify({ collect: "off" }));
-        else {
-          console.error(JSON.stringify({ collect: "failed", error: r.error }));
-          throw new Error(r.error); // 대시보드에 실패로 보이게
-        }
-      }),
-    );
+  async scheduled(controller: ScheduledController, env: WorkerEnv) {
+    await startCollect(controller.scheduledTime, env);
   },
 };
 

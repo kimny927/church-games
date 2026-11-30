@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { SubrequestBudget } from "../workers/collect/src/budget";
 import { draftGames, judge, type AiDraft, type AskResult } from "../workers/collect/src/draft";
-import { runCollect, runScheduled, type CollectSummary } from "../workers/collect/src/index";
+import { Collector, runCollect, runScheduled, startCollect, type CollectorStorage, type CollectSummary } from "../workers/collect/src/index";
 import { checkOutput } from "../workers/collect/src/output-check";
 import { findBlocked, looksLikeGame, looksLikeInjection, pickSearch, SEARCH_KEYWORDS } from "../workers/collect/src/rules";
 import type { Candidate } from "../workers/collect/src/search";
@@ -248,6 +248,77 @@ await checkAsync("기록이 실패해도 결과는 그대로", async () => {
   const r = await runScheduled(env, store, async () => summary);
   assert.equal(r.status, "ok");
 });
+
+console.log("DO 알람에서 수집 (가짜 저장소, 키 없이)");
+// 저장소·알람만 흉내 낸다
+function fakeCollector(run: () => Promise<void> = async () => {}) {
+  const data = new Map<string, unknown>();
+  const events: string[] = [];
+  const storage: CollectorStorage = {
+    get: async <T,>(k: string) => data.get(k) as T | undefined,
+    put: async (k, v) => void data.set(k, v),
+    delete: async (k) => (events.push(`delete ${k}`), data.delete(k)),
+    setAlarm: async () => void events.push("setAlarm"),
+    sync: async () => void events.push("sync"),
+  };
+  const make = () => new Collector({ storage }, env, async () => { events.push("run"); await run(); });
+  const start = (c: Collector, body: string) => c.fetch(new Request("https://collector/start", { method: "POST", body }));
+  return { events, data, make, start };
+}
+await checkAsync("시작은 알람만 걸고, 수집은 알람에서 (기록을 지우고 sync한 뒤)", async () => {
+  const f = fakeCollector();
+  const c = f.make();
+  assert.equal(await (await f.start(c, "1000")).text(), "started");
+  assert.deepEqual(f.events, ["setAlarm"]);
+  await c.alarm();
+  assert.deepEqual(f.events, ["setAlarm", "delete pending", "sync", "run"]);
+});
+await checkAsync("알람이 두 번 와도 수집은 한 번", async () => {
+  const f = fakeCollector();
+  const c = f.make();
+  await f.start(c, "1000");
+  await c.alarm();
+  await c.alarm();
+  assert.equal(f.events.filter((e) => e === "run").length, 1);
+});
+await checkAsync("수집 중에 죽어 새로 떠도(재시도) 다시 수집하지 않음", async () => {
+  const f = fakeCollector(async () => { throw new Error("죽음"); });
+  const c = f.make();
+  await f.start(c, "1000");
+  await assert.rejects(c.alarm());
+  await f.make().alarm(); // 새 인스턴스, 같은 저장소
+  assert.equal(f.events.filter((e) => e === "run").length, 1);
+});
+await checkAsync("같은(또는 지난) cron이 다시 오면 무시, 다음 날 cron은 다시 수집", async () => {
+  const f = fakeCollector();
+  const c = f.make();
+  await f.start(c, "1000");
+  await c.alarm();
+  assert.equal(await (await f.start(c, "1000")).text(), "duplicate");
+  assert.equal(await (await f.start(c, "999")).text(), "duplicate");
+  await c.alarm();
+  assert.equal(await (await f.start(c, "2000")).text(), "started");
+  await c.alarm();
+  assert.equal(f.events.filter((e) => e === "run").length, 2);
+});
+await checkAsync("예정 시각이 이상하면 거절하고 알람을 걸지 않음", async () => {
+  const f = fakeCollector();
+  for (const body of ["", "abc", "-1", "NaN"]) assert.equal((await f.start(f.make(), body)).status, 400);
+  assert.deepEqual(f.events, []);
+});
+await checkAsync("cron은 DO 하나에 예정 시각만 넘기고, 시작에 실패하면 던짐 (외부 호출 0번)", () => withNoFetch(async () => {
+  const bodies: unknown[] = [];
+  let status = 200;
+  const names: string[] = [];
+  const COLLECTOR = {
+    idFromName: (n: string) => (names.push(n), n),
+    get: () => ({ fetch: async (_u: string, init?: RequestInit) => (bodies.push(init?.body), new Response("", { status })) }),
+  };
+  await startCollect(1000, { COLLECTOR });
+  assert.deepEqual([names, bodies], [["collector"], ["1000"]]);
+  status = 500;
+  await assert.rejects(startCollect(2000, { COLLECTOR }), /수집 시작 실패 \(500\)/);
+}));
 
 console.log("검색 차례 (키워드A·블로그 → 키워드A·유튜브 → 키워드B·블로그 …)");
 const KW = ["A", "B", "C"];
