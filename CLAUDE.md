@@ -101,7 +101,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - `src/lib/types.ts`: 게임 타입과 필터 옵션. Neon DB 스키마와 맞춘다.
 - `src/lib/db.ts`: Neon 연결(HTTP 드라이버)과 게임 조회 함수. 서버에서만 import. 목록·상세 페이지가 요청마다 여기서 승인된 게임을 읽는다(SSR, `force-dynamic`)
 - `neon/schema.sql`, `neon/seed.sql`: DB 스키마와 샘플 데이터 (Neon 콘솔 SQL Editor에서 실행)
-- `src/components/GameBrowser.tsx`: 목록 + 검색 + 필터 (클라이언트 컴포넌트)
+- `src/components/GameBrowser.tsx`: 목록 + 검색 + 필터 (클라이언트 컴포넌트). 휴대폰에서는 필터를 접고 `필터 N`으로 개수 표시, 조건이 있으면 '조건 초기화'
 - `src/lib/game-search.ts`: 검색 규칙. 여러 단어 AND·띄어쓰기·기호 무시·칸마다 비교 (decisions 2026-12-02)
 - `src/lib/search-url.ts`: 검색어·필터 ↔ 주소(`?q=&type=&budget=&age=&time=&size=&tag=`). 목록 페이지(서버)가 읽어 첫 화면을 거르고, `GameBrowser`가 `replaceState`로 주소를 바꾸며 마지막 조건을 sessionStorage에 남긴다. 상세의 '← 목록으로'(`src/components/BackToList.tsx`)가 그 조건으로 돌아간다
 - `src/app/(site)/games/[id]/page.tsx`: 게임 상세 페이지
