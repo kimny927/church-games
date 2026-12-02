@@ -1,4 +1,5 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
+import type { DailyCount } from "./collect-history";
 import { newGameId } from "./game-id";
 import type { CollectMeta, Game, GameInput, ModerationGame, ReviewStatus } from "./types";
 
@@ -142,6 +143,59 @@ export async function getCollectStatus(): Promise<CollectStatus> {
     if ((e as { code?: string }).code === UNDEFINED_TABLE) return { ready: false };
     throw e;
   }
+}
+
+// ── 수집 기록 (/admin/history, requireAdmin 뒤에서만) ──
+// 수동(관리자 등록, auto_scraped false)·자동 수집 게임을 등록 시각(created_at)으로 센다. 영구 삭제한 게임은 빠진다
+
+// KST 날짜별 수동·자동 개수. 게임이 없는 날은 행이 없다 (빈 날 채우기는 collect-history.ts의 toBuckets)
+export async function getDailyCollectCounts(start: Date, end: Date): Promise<DailyCount[]> {
+  const rows = await sql()`
+    select to_char(created_at at time zone 'Asia/Seoul', 'YYYY-MM-DD') as day,
+           count(*) filter (where not auto_scraped)::int as manual,
+           count(*) filter (where auto_scraped)::int as auto
+    from games
+    where created_at >= ${start} and created_at < ${end}
+    group by 1`;
+  return rows.map((r) => ({ day: r.day as string, manual: r.manual as number, auto: r.auto as number }));
+}
+
+export type CollectedGame = {
+  id: string;
+  name: string;
+  link: string;
+  sourceType?: string;
+  status: ReviewStatus;
+  autoScraped: boolean;
+  createdAt: Date;
+  by?: string; // 수동: 등록한 관리자 닉네임 / 자동: 원본 작성자
+  keyword?: string; // 자동: 찾은 검색어
+};
+
+// 범위 안의 게임, 최근 등록부터 한 쪽씩. 정렬 끝의 id는 같은 시각끼리 순서를 고정한다
+export async function getCollectedGames(start: Date, end: Date, page: { limit: number; offset: number }) {
+  const [rows, [{ n }]] = await Promise.all([
+    sql()`
+      select g.id, g.name, g.link, g.source_type, g.status, g.auto_scraped, g.created_at,
+             c.name as creator_name, g.collect_meta->>'author' as author, g.collect_meta->>'keyword' as keyword
+      from games g left join "user" c on c.id = g.created_by
+      where g.created_at >= ${start} and g.created_at < ${end}
+      order by g.created_at desc, g.id
+      limit ${page.limit} offset ${page.offset}`,
+    sql()`select count(*)::int as n from games where created_at >= ${start} and created_at < ${end}`,
+  ]);
+  const games: CollectedGame[] = rows.map((r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    link: (r.link as string) ?? "",
+    sourceType: (r.source_type as string) ?? undefined,
+    status: r.status as ReviewStatus,
+    autoScraped: r.auto_scraped === true,
+    createdAt: r.created_at as Date,
+    by: ((r.auto_scraped ? r.author : r.creator_name) as string) ?? undefined,
+    keyword: (r.keyword as string) ?? undefined,
+  }));
+  return { games, total: n as number };
 }
 
 // 켤지 끌지를 값으로 받는다 (두 번 눌러도 결과가 같게). 바뀐 줄이 없으면 false (SQL 실행 전)

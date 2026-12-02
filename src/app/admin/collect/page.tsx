@@ -66,6 +66,9 @@ export default async function CollectPage({ searchParams }: { searchParams: Prom
             <NavLink href="/admin/moderation?status=pending" className="text-blue-600">
               심의 대기 중인 자동 수집 게임 {status.pendingAuto}개 →
             </NavLink>
+            <NavLink href="/admin/history" className="block text-blue-600">
+              날짜별 수집 기록·그래프 보기 →
+            </NavLink>
           </section>
 
           <section className="space-y-2">
