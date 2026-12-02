@@ -47,9 +47,9 @@
   - 첫 실행에서 블로그 잡음이 많고 CPU가 64ms(한도 10ms)여서, 실행 한 번에 검색 하나만 하고 키워드A·블로그 → 키워드A·유튜브 → 키워드B·블로그 … 로 돌린다 (decisions 2026-11-29)
   - 차례는 DB 카운터(`collect_take_turn`), `collect_seen`에 키워드를 남긴다 (`neon/collect-search-cycle.sql`)
   - 배포 다음 날 CPU를 다시 본다. 아직 10ms를 넘으면 CPU 측정(`chore/collect-cpu-profile` 로컬 브랜치에 보관)을 이어 간다 → 11-30 실행 63ms로 그대로라 아래 'DO 알람'으로
-- [ ] 자동 수집을 Durable Object 알람에서 돌리기 (cron CPU 10ms 한도, decisions 2026-12-01)
+- [x] 자동 수집을 Durable Object 알람에서 돌리기 (#34, 2026-12-01 `collect:deploy`, decisions 2026-12-01)
   - cron은 DO에 예정 시각만 넘기고, 수집은 1초 뒤 DO 알람에서 한다. 중복·재시도 알람은 건너뛴다
-  - [ ] `collect:deploy` 뒤 다음 06:00 실행에서 cron과 알람의 CPU·결과, 실행 기록이 하나만 생겼는지 확인
+  - [x] 다음 06:00 실행(2026-12-02)에서 확인: cron CPU 1ms(전에는 60ms 안팎), 알람 ok·CPU 50ms·실행 시간 30초, 실행 기록 1개(ok, 차례 2 블로그, AI 10번·저장 1). Workers Logs에는 cron·DO fetch·DO alarm 실행 3개와 수집 로그 1개가 남는다
 - [ ] ③ 자동 수집 시각·주기를 화면에서 바꾸기 (SQL 실행 + `collect:deploy` 필요)
   - 검색 차례는 카운터라서 주기를 바꿔도 맞물린다
   - Cloudflare cron은 배포할 때 정해져서, 실행 중에 바꾸려면 사이트에 Cloudflare API 토큰을 넣어야 한다. 그래서 cron은 매시 정각(`0 * * * *`)에 깨우기만 하고, 언제 돌지는 DB 설정으로 정한다
