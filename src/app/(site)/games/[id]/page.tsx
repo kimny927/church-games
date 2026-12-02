@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import BackToList from "@/components/BackToList";
 import GameInfo from "@/components/GameInfo";
 import Thumbnail from "@/components/ui/Thumbnail";
 import { getPublishedGame } from "@/lib/db";
@@ -14,7 +14,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
 
   return (
     <article>
-      <Link href="/" className="text-sm text-blue-600">← 목록으로</Link>
+      <BackToList />
       {game.thumbnailUrl && <Thumbnail src={game.thumbnailUrl} fallback={game.sourceType} className="mt-3 aspect-video w-full rounded-xl" />}
       <h1 className="mt-3 text-2xl font-bold">{game.name}</h1>
       <div className="mt-2 flex flex-wrap gap-1">

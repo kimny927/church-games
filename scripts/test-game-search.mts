@@ -1,7 +1,8 @@
-// 사용자 목록 검색(src/lib/game-search.ts) 테스트. 키·DB 없이 돈다.
+// 사용자 목록 검색(src/lib/game-search.ts)·주소 조건(src/lib/search-url.ts) 테스트. 키·DB 없이 돈다.
 // npm run test:search
 import assert from "node:assert/strict";
 import { matchesQuery, normalize } from "../src/lib/game-search";
+import { emptySelected, parseSearch, QUERY_MAX, toSearchString } from "../src/lib/search-url";
 import type { Game } from "../src/lib/types";
 
 let failed = 0;
@@ -71,6 +72,30 @@ check("빈 입력·공백·자모만은 전부", () => {
 });
 check("칸 경계를 넘는 일치는 안 됨: 이름 끝 '뜨리기' + 소개글 앞 '발목'", () => assert.deepEqual(find("뜨리기발목"), []));
 check("일부 글자만 입력해도", () => assert.deepEqual(find("터뜨"), ["g-test01"]));
+
+console.log("주소 조건");
+check("조건 없으면 빈 문자열", () => assert.equal(toSearchString({ query: "  ", selected: emptySelected() }), ""));
+check("검색어·여러 값 필터 → 주소 → 다시 읽으면 같음", () => {
+  const state = { query: "풍선 실내", selected: { ...emptySelected(), tags: ["팀 대항", "실내"], budget: ["1~5만원"], groupSize: ["소그룹(~10명)"] } };
+  const s = toSearchString(state);
+  const back = parseSearch(Object.fromEntries([...new URLSearchParams(s).keys()].map((k) => [k, new URLSearchParams(s).getAll(k)])));
+  assert.deepEqual(back, state);
+});
+check("Next searchParams 모양(문자열 하나 / 배열)", () => {
+  const r = parseSearch({ q: "퀴즈", tag: "실내", age: ["초등부", "청년부"] });
+  assert.equal(r.query, "퀴즈");
+  assert.deepEqual(r.selected.tags, ["실내"]);
+  assert.deepEqual(r.selected.ages, ["초등부", "청년부"]);
+});
+check("선택지에 없는 값·모르는 이름은 버림", () => {
+  const r = parseSearch({ tag: ["실내", "<script>", "실내"], age: "어른", foo: "bar" });
+  assert.deepEqual(r.selected, { ...emptySelected(), tags: ["실내"] });
+});
+check("값 순서는 화면 버튼 순서로", () => assert.deepEqual(parseSearch({ tag: ["야외", "아이스브레이킹"] }).selected.tags, ["아이스브레이킹", "야외"]));
+check("검색어 길이 자름·q가 여러 개면 첫 번째", () => {
+  assert.equal(parseSearch({ q: "가".repeat(500) }).query.length, QUERY_MAX);
+  assert.equal(parseSearch({ q: ["풍선", "퀴즈"] }).query, "풍선");
+});
 
 console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");
 process.exit(failed ? 1 : 0);

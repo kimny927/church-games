@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import Thumbnail from "@/components/ui/Thumbnail";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { matchesQuery, searchFields } from "@/lib/game-search";
+import { LIST_SEARCH_KEY, QUERY_MAX, toSearchString, type FilterKey, type SearchState } from "@/lib/search-url";
 import { FILTERS, type Game } from "@/lib/types";
-
-type FilterKey = keyof typeof FILTERS;
 
 const LABELS: Record<FilterKey, string> = {
   gameTypes: "게임 유형",
@@ -24,11 +23,18 @@ function matches(game: Game, key: FilterKey, selected: string[]) {
   return selected.some((s) => (values as string[]).includes(s));
 }
 
-export default function GameBrowser({ games }: { games: Game[] }) {
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Record<FilterKey, string[]>>({
-    gameTypes: [], budget: [], ages: [], duration: [], groupSize: [], tags: [],
-  });
+// initial: 서버가 주소(?q=&tag=)에서 읽은 조건. 첫 화면부터 걸러진 목록을 그린다
+export default function GameBrowser({ games, initial }: { games: Game[]; initial: SearchState }) {
+  const [query, setQuery] = useState(initial.query);
+  const [selected, setSelected] = useState(initial.selected);
+
+  // 조건이 바뀌면 주소만 바꾼다. replaceState라 서버를 다시 부르지 않고(DB 조회 없음) 뒤로 가기 기록도 쌓이지 않는다.
+  // 상세의 '목록으로'가 같은 조건으로 돌아오게 마지막 조건도 남긴다 (BackToList)
+  useEffect(() => {
+    const search = toSearchString({ query, selected });
+    if (window.location.search !== search) window.history.replaceState(null, "", `${window.location.pathname}${search}`);
+    sessionStorage.setItem(LIST_SEARCH_KEY, search);
+  }, [query, selected]);
 
   const toggle = (key: FilterKey, option: string) =>
     setSelected((prev) => ({
@@ -54,6 +60,7 @@ export default function GameBrowser({ games }: { games: Game[] }) {
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        maxLength={QUERY_MAX}
         placeholder="게임 이름, 말씀, 준비물, 태그로 검색 (여러 단어 가능)"
         className="w-full rounded-lg border border-gray-300 px-4 py-3 text-base"
       />
