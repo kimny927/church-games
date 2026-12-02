@@ -88,6 +88,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - `npm run collect:dry-run`: 자동 수집을 로컬에서 돌려 (`-- --turn <n>`으로 검색 차례 고름, 기본 0) 후보·거른 글·AI 초안·AI가 버린 글과 비용을 출력 (DB에 안 씀, `.env.local`의 검색 API 키·`ANTHROPIC_API_KEY` 사용)
 - `npm run test:collect`: 자동 수집의 글 정리·거르기·주소 맞추기·AI 출력 검사·통과 조건 테스트 (키 없이 돎, AI는 가짜 응답). 거르기 규칙이나 프롬프트를 바꾸면 반드시 돌린다
 - `npm run test:search`: 사용자 목록 검색(`src/lib/game-search.ts`)·주소 조건(`search-url.ts`) 테스트. 검색 규칙을 바꾸면 돌린다
+- `npm run test:history`: 관리자 수집 기록(`src/lib/collect-history.ts`)의 기간 읽기·KST 날짜 경계·막대 묶기·y축 눈금 테스트
 - `npm run collect:redteam`: 공격 글 15개를 코드 거르기 → 실제 Haiku → 출력 검사로 돌려 어디에서 걸렸는지 표로 출력 (호출 15번 이하, 1센트 아래). 프롬프트나 거르기 규칙을 바꾸면 돌린다
 - `npm run collect:dev`: 수집 Worker를 로컬에서 띄움 (`wrangler dev --test-scheduled`, `workers/collect/.dev.vars` 필요). 다른 터미널에서 `curl http://localhost:8787/__scheduled`로 한 번 돌린다. **실제 DB에 대기 게임을 넣으므로 Neon 테스트 브랜치 주소로**. 꺼져 있으면 'off'만 기록하고 끝나므로, 시험하려면 그 브랜치에서 `update collect_settings set enabled = true`
 - `npm run collect:deploy`: 수집 Worker 수동 배포 (사이트와 달리 자동 배포하지 않음). Secret은 `npx wrangler secret put <이름> -c workers/collect/wrangler.jsonc`
@@ -130,6 +131,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
   - 자동 수집 게임: 썸네일 아래 소개글(사용자에게 보이는 글, 'AI 추천 문구 그대로/관리자가 고침' 표시)과 'AI 초안' 상자(`CollectDraft.tsx`, 원문 요약과 AI 추천 문구 나란히·검색어·확신도)를 보여 주고, 승인·다시 승인은 '원본 글을 직접 확인했어요' 체크가 있어야 한다. 서버 액션은 체크가 없으면 DB의 `auto_scraped`로 다시 확인한다 (`isAutoScraped`). 거절·내리기는 막지 않음. `CollectMeta` 타입은 `src/lib/types.ts`(수집 Worker와 같이 씀)
   - 성공하면 원래 목록 탭으로 돌아가 '승인되었습니다/거절되었습니다/다시 심의 대기로 옮겼습니다/영구 삭제했습니다' 알림(`?done=`), 실패하면 세부에 머물며 팝업
 - `src/app/admin/collect/`: 자동 수집 켜기/끄기 (owner·admin, 켤 때만 확인 팝업 `CollectToggle.tsx`)·마지막 수집·자동 수집 대기 수·최근 실행 7개. `db.ts`의 `getCollectStatus`는 `collect-settings.sql` 실행 전(표 없음)이면 `{ ready: false }`로 안내만, 관리자 홈은 상태를 못 읽어도 그대로
+- `src/app/admin/history/`: 수집 기록 (owner·admin). 날짜별 수동·자동 등록 개수 그래프(`src/components/admin/CollectChart.tsx`, 쌓은 막대·누르면 숫자·표로 보기)와 그 기간 게임 목록(20개씩, 원본 링크). 기간은 `?from=&to=`(KST, 기본 30일·최대 1년·92일 넘으면 주 단위), 계산은 `src/lib/collect-history.ts`, 조회는 `db.ts`의 `getDailyCollectCounts`·`getCollectedGames`(`games.created_at` 기준, 영구 삭제한 게임은 빠짐). 그래프·목록(`HistoryResults.tsx`)은 Suspense로 로딩 표시, `requireAdmin`은 그 밖에서 먼저 (decisions 2026-12-02)
 - `src/app/admin/games/`: 게임 등록(`new/`)·수정(`[id]/edit/`) (owner·admin). 폼은 `src/components/admin/GameForm.tsx`, 값 확인은 `src/lib/game-form.ts`(선택지·길이를 서버에서 다시 확인)
   - 새 게임은 대기로 시작, id는 자동 생성(`g-` + 6자, 겹치면 다시 뽑음). 수정해도 상태·심의 기록은 그대로
   - 폼은 `<form action>` 대신 `onSubmit`으로 서버 액션을 부른다 (React 19가 action 폼을 제출 후 비워서 오류 때 입력이 사라짐)

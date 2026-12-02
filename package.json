@@ -18,7 +18,8 @@
     "collect:redteam": "tsx --env-file=.env.local scripts/collect-redteam.mts",
     "collect:dev": "wrangler dev -c workers/collect/wrangler.jsonc --test-scheduled",
     "collect:deploy": "wrangler deploy -c workers/collect/wrangler.jsonc",
-    "collect:db-check": "tsx --env-file=.env.local scripts/collect-db-check.mts"
+    "collect:db-check": "tsx --env-file=.env.local scripts/collect-db-check.mts",
+    "test:history": "tsx scripts/test-collect-history.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

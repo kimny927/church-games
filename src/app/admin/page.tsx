@@ -40,6 +40,7 @@ export default async function AdminHome() {
           </span>
         )}
       </NavLink>
+      <NavLink href="/admin/history" className="block rounded border p-3 font-medium">수집 기록 →</NavLink>
       {user.role === "owner" && (
         <NavLink href="/admin/admins" className="block rounded border p-3 font-medium">관리자 관리 →</NavLink>
       )}
