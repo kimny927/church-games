@@ -87,6 +87,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - `npm run db:check`: Neon 연결 확인 (`.env.local`의 `DATABASE_URL` 사용, 상태별 게임 개수 출력)
 - `npm run collect:dry-run`: 자동 수집을 로컬에서 돌려 (`-- --turn <n>`으로 검색 차례 고름, 기본 0) 후보·거른 글·AI 초안·AI가 버린 글과 비용을 출력 (DB에 안 씀, `.env.local`의 검색 API 키·`ANTHROPIC_API_KEY` 사용)
 - `npm run test:collect`: 자동 수집의 글 정리·거르기·주소 맞추기·AI 출력 검사·통과 조건 테스트 (키 없이 돎, AI는 가짜 응답). 거르기 규칙이나 프롬프트를 바꾸면 반드시 돌린다
+- `npm run test:search`: 사용자 목록 검색(`src/lib/game-search.ts`) 테스트. 검색 규칙을 바꾸면 돌린다
 - `npm run collect:redteam`: 공격 글 15개를 코드 거르기 → 실제 Haiku → 출력 검사로 돌려 어디에서 걸렸는지 표로 출력 (호출 15번 이하, 1센트 아래). 프롬프트나 거르기 규칙을 바꾸면 돌린다
 - `npm run collect:dev`: 수집 Worker를 로컬에서 띄움 (`wrangler dev --test-scheduled`, `workers/collect/.dev.vars` 필요). 다른 터미널에서 `curl http://localhost:8787/__scheduled`로 한 번 돌린다. **실제 DB에 대기 게임을 넣으므로 Neon 테스트 브랜치 주소로**. 꺼져 있으면 'off'만 기록하고 끝나므로, 시험하려면 그 브랜치에서 `update collect_settings set enabled = true`
 - `npm run collect:deploy`: 수집 Worker 수동 배포 (사이트와 달리 자동 배포하지 않음). Secret은 `npx wrangler secret put <이름> -c workers/collect/wrangler.jsonc`
@@ -101,6 +102,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - `src/lib/db.ts`: Neon 연결(HTTP 드라이버)과 게임 조회 함수. 서버에서만 import. 목록·상세 페이지가 요청마다 여기서 승인된 게임을 읽는다(SSR, `force-dynamic`)
 - `neon/schema.sql`, `neon/seed.sql`: DB 스키마와 샘플 데이터 (Neon 콘솔 SQL Editor에서 실행)
 - `src/components/GameBrowser.tsx`: 목록 + 검색 + 필터 (클라이언트 컴포넌트)
+- `src/lib/game-search.ts`: 검색 규칙. 여러 단어 AND·띄어쓰기·기호 무시·칸마다 비교 (decisions 2026-12-02)
 - `src/app/(site)/games/[id]/page.tsx`: 게임 상세 페이지
 - `src/components/Footer.tsx`: 신천지 금지 안내 (모든 페이지에 유지)
 - `src/components/ui/`: 공통 UI (`Spinner`, `LoadingScreen`, `SubmitButton`, `NavLink`, `Toast`(잠깐 뜨는 알림), `AlertDialog`(확인 팝업), `Thumbnail`(외부 이미지, 없거나 깨지면 기본 모양), `CopyButton`(클립보드 복사)). 테마를 바꿀 때 여기부터 고친다

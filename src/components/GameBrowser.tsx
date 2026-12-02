@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Thumbnail from "@/components/ui/Thumbnail";
 import { useMemo, useState } from "react";
+import { matchesQuery, searchFields } from "@/lib/game-search";
 import { FILTERS, type Game } from "@/lib/types";
 
 type FilterKey = keyof typeof FILTERS;
@@ -35,21 +36,25 @@ export default function GameBrowser({ games }: { games: Game[] }) {
       [key]: prev[key].includes(option) ? prev[key].filter((o) => o !== option) : [...prev[key], option],
     }));
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return games.filter((g) => {
-      const text = [g.name, g.summary, g.verse ?? "", ...g.tags].join(" ").toLowerCase();
-      if (q && !text.includes(q)) return false;
-      return (Object.keys(FILTERS) as FilterKey[]).every((k) => matches(g, k, selected[k]));
-    });
-  }, [games, query, selected]);
+  // 검색 칸 정규화는 목록이 바뀔 때만 (글자 칠 때마다 다시 하지 않게)
+  const fields = useMemo(() => new Map(games.map((g) => [g.id, searchFields(g)])), [games]);
+
+  const results = useMemo(
+    () =>
+      games.filter(
+        (g) =>
+          matchesQuery(g, query, fields.get(g.id)) &&
+          (Object.keys(FILTERS) as FilterKey[]).every((k) => matches(g, k, selected[k])),
+      ),
+    [games, fields, query, selected],
+  );
 
   return (
     <div>
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="게임 이름, 말씀(예: 여호수아), 태그로 검색"
+        placeholder="게임 이름, 말씀, 준비물, 태그로 검색 (여러 단어 가능)"
         className="w-full rounded-lg border border-gray-300 px-4 py-3 text-base"
       />
 
