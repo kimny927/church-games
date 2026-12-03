@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Footer from "@/components/Footer";
+import HeaderBack from "@/components/HeaderBack";
 import SiteLogo from "@/components/SiteLogo";
 import "./globals.css";
 
@@ -15,6 +16,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* 휴대폰은 시안처럼 머리글 아래 선 없이 바로 검색 칸, 넓은 화면은 선으로 나눈다 */}
         <header className="border-gray-200 sm:border-b">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+            {/* 휴대폰 게임 상세에서만 왼쪽에 '← 목록으로'가 들어가고 로고는 오른쪽으로 */}
+            <HeaderBack />
             <SiteLogo />
           </div>
         </header>
