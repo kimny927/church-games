@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { setCollect } from "@/app/admin/collect/actions";
+import { setCollect } from "@/app/admin/(panel)/collect/actions";
 import SubmitButton from "@/components/ui/SubmitButton";
 import ActionMessage from "./ActionMessage";
 

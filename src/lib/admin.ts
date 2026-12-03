@@ -33,3 +33,6 @@ export async function requireAdmin({ role, allowMustChangePassword = false, fres
   if (role && session.user.role !== role) redirect("/admin");
   return session;
 }
+
+// 화면에 보이는 역할 이름 (홈·사이드바·내 정보)
+export const ROLE_LABEL: Record<string, string> = { owner: "최고 관리자", admin: "관리자" };

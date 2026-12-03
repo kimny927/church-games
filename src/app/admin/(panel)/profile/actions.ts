@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import type { ActionState } from "@/app/admin/admins/actions";
+import type { ActionState } from "@/app/admin/(panel)/admins/actions";
 import { requireAdmin } from "@/lib/admin";
 import { getAuth } from "@/lib/auth";
 import { isNicknameTaken } from "@/lib/db";

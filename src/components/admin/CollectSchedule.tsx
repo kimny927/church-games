@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { setSchedule } from "@/app/admin/collect/actions";
+import { setSchedule } from "@/app/admin/(panel)/collect/actions";
 import SubmitButton from "@/components/ui/SubmitButton";
 import {
   AI_CALLS_PER_RUN,

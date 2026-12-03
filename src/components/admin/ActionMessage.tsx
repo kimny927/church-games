@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ActionState } from "@/app/admin/admins/actions";
+import type { ActionState } from "@/app/admin/(panel)/admins/actions";
 
 // 서버 액션 결과. 임시 비밀번호는 이 화면에서 한 번만 보이고 어디에도 저장되지 않는다
 export default function ActionMessage({ state }: { state: ActionState }) {

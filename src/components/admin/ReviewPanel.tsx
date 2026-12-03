@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import type { ActionState } from "@/app/admin/admins/actions";
-import { approveGame, deleteGame, rejectGame, revertGame, saveNotes } from "@/app/admin/moderation/actions";
+import type { ActionState } from "@/app/admin/(panel)/admins/actions";
+import { approveGame, deleteGame, rejectGame, revertGame, saveNotes } from "@/app/admin/(panel)/moderation/actions";
 import AlertDialog from "@/components/ui/AlertDialog";
 import SubmitButton from "@/components/ui/SubmitButton";
 import type { ModerationGame } from "@/lib/types";

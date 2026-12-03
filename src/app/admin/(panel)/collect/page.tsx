@@ -5,7 +5,7 @@ import Toast from "@/components/ui/Toast";
 import { requireAdmin } from "@/lib/admin";
 import { nextRunAt, scheduleLabel } from "@/lib/collect-schedule";
 import { getCollectStatus, type CollectRun } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatRunAt } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -14,16 +14,6 @@ const DONE_MESSAGE: Record<string, string> = {
   off: "자동 수집을 껐습니다",
   schedule: "수집 시각·주기를 저장했습니다",
 };
-
-// "12/9(수) 06:00" (KST)
-function formatRunAt(d: Date) {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", hourCycle: "h23" })
-      .formatToParts(d)
-      .map((x) => [x.type, x.value]),
-  );
-  return `${p.month}/${p.day}(${p.weekday}) ${p.hour}:00`;
-}
 
 // 실행 기록 한 줄: 결과와 AI 호출 수만 (기록에는 제목·링크가 없다)
 function runText(run: CollectRun) {
@@ -56,7 +46,7 @@ export default async function CollectPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">자동 수집</h1>
 
       {!status.ready ? (

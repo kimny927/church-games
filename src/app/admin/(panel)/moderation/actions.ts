@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { ActionState } from "@/app/admin/admins/actions";
+import type { ActionState } from "@/app/admin/(panel)/admins/actions";
 import { requireAdmin } from "@/lib/admin";
 import { deleteRejectedGame, isAutoScraped, revertToPending, reviewGame, updateAdminNotes } from "@/lib/db";
 import type { ReviewStatus } from "@/lib/types";

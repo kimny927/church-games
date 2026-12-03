@@ -31,7 +31,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">수집 기록</h1>
       <p className="text-sm text-gray-600">관리자가 등록한 게임(수동)과 자동 수집 게임을 등록한 날짜로 보여 줘요. 영구 삭제한 게임은 빠져요.</p>
 
