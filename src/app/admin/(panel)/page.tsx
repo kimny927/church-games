@@ -3,7 +3,7 @@ import NavLink from "@/components/ui/NavLink";
 import SubmitButton from "@/components/ui/SubmitButton";
 import { requireAdmin, ROLE_LABEL } from "@/lib/admin";
 import { nextRunAt } from "@/lib/collect-schedule";
-import { formatRunAt } from "@/lib/format";
+import { formatRunAtLong } from "@/lib/format";
 import { logout } from "./actions";
 import { getAdminSummary } from "./summary";
 
@@ -21,7 +21,13 @@ export default async function AdminHome() {
     const next = collect.schedule
       ? nextRunAt({ ...collect.schedule, enabled: collect.enabled, lastOkAt: collect.lastCollectedAt ?? null }, new Date())
       : undefined;
-    collectNote = !collect.enabled ? "꺼져 있어 실행하지 않아요" : next ? `다음 실행 ${formatRunAt(next)}` : "켜져 있어요";
+    // 시안: "다음 실행 12월 9일(수) 06:00 · 7일마다"
+    const every = collect.schedule ? (collect.schedule.everyDays === 1 ? "매일" : `${collect.schedule.everyDays}일마다`) : "";
+    collectNote = !collect.enabled
+      ? "꺼져 있어 실행하지 않아요"
+      : next
+        ? `다음 실행 ${formatRunAtLong(next)} · ${every}`
+        : "켜져 있어요";
   }
 
   return (
@@ -38,7 +44,7 @@ export default async function AdminHome() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:gap-4">
-        <NavLink href="/admin/moderation" className="block rounded-2xl border border-gray-200 bg-white p-4 hover:border-brand-200 md:p-6">
+        <NavLink href="/admin/moderation" className="block rounded-2xl border border-gray-200 p-4 hover:border-brand-200 md:p-6">
           <span className="block text-sm text-gray-600">심의 대기</span>
           <span className={`mt-1 block text-3xl font-extrabold md:text-4xl ${pending > 0 ? "text-brand-600" : "text-gray-900"}`}>
             {pending}<span className="text-lg md:text-xl">개</span>

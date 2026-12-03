@@ -29,6 +29,8 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
   const [selected, setSelected] = useState(initial.selected);
   // 휴대폰에서 필터를 펼쳤는지. 컴퓨터(sm 이상)는 CSS로 늘 펼친다 (서버는 화면 폭을 몰라서 JS로 나누지 않음)
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // 검색 칸 안내 문구: 휴대폰은 칸이 좁아 짧게 (시안). 서버는 화면 폭을 몰라서 긴 문구로 그리고 붙은 뒤에 바꾼다
+  const narrow = useNarrowScreen();
 
   const filterCount = Object.values(selected).reduce((n, v) => n + v.length, 0);
   const hasConditions = filterCount > 0 || query.trim() !== "";
@@ -67,13 +69,17 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
   return (
     <div>
       <div className="flex gap-2">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          maxLength={QUERY_MAX}
-          placeholder="게임 이름, 말씀, 준비물, 태그로 검색 (여러 단어 가능)"
-          className="min-w-0 flex-1 rounded-xl border border-transparent bg-gray-100 px-4 py-3 text-base placeholder:text-gray-500 focus:border-brand-500 focus:bg-white focus:outline-none"
-        />
+        <div className="relative min-w-0 flex-1">
+          <SearchIcon />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            maxLength={QUERY_MAX}
+            placeholder={narrow ? "게임, 말씀, 태그 검색" : "게임 이름, 말씀, 준비물, 태그로 검색"}
+            aria-label="게임 검색 (여러 단어 가능)"
+            className="w-full rounded-xl border border-transparent bg-gray-100 py-3 pr-4 pl-10 text-base placeholder:text-gray-500 focus:border-brand-500 focus:bg-white focus:outline-none"
+          />
+        </div>
         {/* 휴대폰에서만 보이는 필터 펼치기 버튼. 고른 조건 수를 같이 보여 줘서 접혀 있어도 걸러지는 중인 걸 안다 */}
         <button
           type="button"
@@ -121,14 +127,25 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
         {results.map((g) => (
           <li key={g.id}>
             <Link href={`/games/${g.id}`} className="group flex gap-4 py-4 sm:block sm:py-0">
-              <Thumbnail
-                src={g.thumbnailUrl}
-                fallback={g.sourceType}
-                className="aspect-square w-26 shrink-0 rounded-xl sm:w-full sm:rounded-2xl"
-              />
+              {/* 넓은 화면은 출처를 사진 왼쪽 아래 배지로 (시안), 휴대폰은 아래 글 줄에 */}
+              <div className="relative w-26 shrink-0 sm:w-full">
+                <Thumbnail
+                  src={g.thumbnailUrl}
+                  fallback={g.sourceType}
+                  placeholder={{ source: g.sourceType, seed: g.id }}
+                  className="aspect-square w-full rounded-xl sm:rounded-2xl"
+                />
+                <span className="absolute bottom-2.5 left-2.5 hidden rounded-full bg-white px-2 py-0.5 text-xs font-bold text-gray-900 sm:block">
+                  {g.sourceType}
+                </span>
+              </div>
               <div className="min-w-0 sm:mt-3">
-                <h2 className="line-clamp-2 text-base font-medium leading-snug group-hover:underline">{g.name}</h2>
-                <p className="mt-1 text-[13px] text-gray-500">{g.sourceType} · {g.duration} · {g.groupSize}</p>
+                <h2 className="line-clamp-2 text-base font-medium leading-snug group-hover:underline sm:text-lg">{g.name}</h2>
+                {/* 인원은 시안 휴대폰에 없지만 지금 보여 주는 정보라 남긴다. 길면 한 줄에서 자른다 */}
+                <p className="mt-1 truncate text-[13px] text-gray-500 sm:text-sm">
+                  <span className="sm:hidden">{g.sourceType} · </span>
+                  {g.duration} · {g.groupSize}
+                </p>
                 <p className="mt-1 text-sm font-bold">{g.budget}</p>
                 <p className="mt-1 line-clamp-1 text-xs text-brand-600">{g.tags.map((t) => `#${t}`).join(" ")}</p>
               </div>
@@ -146,4 +163,27 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
       )}
     </div>
   );
+}
+
+// 검색 칸 왼쪽 돋보기 (시안). 꾸밈이라 읽지 않게 한다
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 fill-none stroke-gray-500" strokeWidth="2" aria-hidden>
+      <circle cx="8.5" cy="8.5" r="5.5" />
+      <path d="M13 13 L17 17" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// sm(640px)보다 좁은 화면인지. 첫 그림(서버·붙기 전)은 false
+function useNarrowScreen() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 639.98px)");
+    const update = () => setNarrow(m.matches);
+    update();
+    m.addEventListener("change", update);
+    return () => m.removeEventListener("change", update);
+  }, []);
+  return narrow;
 }

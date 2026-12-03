@@ -23,6 +23,22 @@
   --color-gray-700: #46524c;
   --color-gray-800: #2f3a34;
   --color-gray-900: #1d2621;
+
+  /* 페이지 바탕. 흰색보다 아주 옅은 초록빛 (시안의 바탕색). 머리글·카드도 이 바탕 위에 선으로만 나눈다 */
+  --color-canvas: #fbfdfb;
+
+  /* 사진 없는 게임의 기본 모양 바탕 (시안의 파스텔 7가지). 게임 id로 하나를 고른다 (ui/Thumbnail.tsx) */
+  --color-thumb-1: #d5f1e3;
+  --color-thumb-2: #fff1c2;
+  --color-thumb-3: #dcefff;
+  --color-thumb-4: #ffe1d6;
+  --color-thumb-5: #e6f6d8;
+  --color-thumb-6: #d8f0ee;
+  --color-thumb-7: #e9e3fb;
+
+  /* 기본 모양 안의 출처 아이콘 색 (유튜브 재생 버튼, 인스타그램 고리) */
+  --color-youtube: #ff4c3e;
+  --color-instagram: #d637a8;
 }
 
 body {

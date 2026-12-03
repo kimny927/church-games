@@ -32,7 +32,7 @@ export default function AdminNav({ role, pending, collect, variant }: Props) {
   // 휴대폰 홈: 한 상자 안에 줄로 나눈 메뉴 목록 (시안 A)
   if (variant === "cards") {
     return (
-      <nav className="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white" aria-label="관리자 메뉴">
+      <nav className="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200" aria-label="관리자 메뉴">
         {items.map((it) => (
           <NavLink key={it.href} href={it.href} className="flex items-center gap-2 px-4 py-3.5 text-base hover:bg-gray-50">
             <span className="flex-1">{it.label}</span>
@@ -72,6 +72,8 @@ export default function AdminNav({ role, pending, collect, variant }: Props) {
               >
                 <span className="flex-1">{it.label}</span>
                 {it.badge}
+                {/* 시안: 넓은 화면 메뉴의 '게임 등록' 오른쪽 초록 + */}
+                {it.arrow && <span className="text-lg leading-none text-brand-600" aria-hidden>{it.arrow}</span>}
               </NavLink>
             </li>
           );

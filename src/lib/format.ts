@@ -11,3 +11,13 @@ export function formatRunAt(d: Date) {
   );
   return `${p.month}/${p.day}(${p.weekday}) ${p.hour}:00`;
 }
+
+// 관리자 홈 요약 카드: "12월 9일(수) 06:00" (KST, 정각만)
+export function formatRunAtLong(d: Date) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", hourCycle: "h23" })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.month}월 ${p.day}일(${p.weekday}) ${p.hour}:00`;
+}

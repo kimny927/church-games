@@ -20,9 +20,9 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
       <aside className="hidden md:sticky md:top-6 md:block md:self-start">
         <AdminNav variant="sidebar" role={user.role} pending={pending} collect={collectBadge} />
         <div className="mt-6 space-y-2 border-t border-gray-200 pt-4 text-sm">
-          <p className="px-3 font-semibold text-gray-900">
-            {user.name}
-            <span className="block text-xs font-normal text-gray-500">{ROLE_LABEL[user.role ?? ""] ?? user.role}</span>
+          <p className="px-3">
+            <b className="font-semibold text-gray-900">{user.name}</b>{" "}
+            <span className="text-gray-500">{ROLE_LABEL[user.role ?? ""] ?? user.role}</span>
           </p>
           <NavLink href="/admin/profile" className="block px-3 text-gray-600 hover:text-brand-700">내 정보</NavLink>
           <NavLink href="/admin/password" className="block px-3 text-gray-600 hover:text-brand-700">비밀번호 변경</NavLink>
