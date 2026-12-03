@@ -6,10 +6,10 @@ import SubmitButton from "@/components/ui/SubmitButton";
 import ActionMessage from "./ActionMessage";
 
 // 켜기/끄기 버튼. 켤 때만 한 번 확인한다 (끄는 쪽은 빨리 멈출 수 있게 바로)
-export default function CollectToggle({ enabled }: { enabled: boolean }) {
+export default function CollectToggle({ enabled, label }: { enabled: boolean; label: string }) {
   const [state, action] = useActionState(setCollect, null);
   const confirmOn = (e: React.FormEvent) => {
-    if (!enabled && !confirm("자동 수집을 켤까요?\n매일 06:00에 최대 3개를 찾아 심의 대기에 올려요.")) e.preventDefault();
+    if (!enabled && !confirm(`자동 수집을 켤까요?\n${label}에 최대 3개를 찾아 심의 대기에 올려요.`)) e.preventDefault();
   };
   return (
     <form action={action} onSubmit={confirmOn} className="space-y-2">

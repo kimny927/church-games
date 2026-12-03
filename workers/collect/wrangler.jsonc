@@ -11,8 +11,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // 매일 06:00 KST. 깨어나도 관리자 화면(/admin/collect)에서 켜 두지 않았으면 검색·AI를 부르지 않는다 (처음 값 꺼짐)
-  "triggers": { "crons": ["0 21 * * *"] },
+  // 매시 정각에 깨어나기만 한다. 실제로 돌지는 관리자 화면(/admin/collect)의 켜기/끄기·시각·주기로 정한다 (collectDue, decisions 2026-12-03).
+  // 정해진 시각이 아니면 DB 읽기 1번으로 끝나고 기록하지 않는다
+  "triggers": { "crons": ["0 * * * *"] },
   // cron은 DO만 깨우고 수집은 DO 알람에서 한다 (cron CPU 10ms 한도, decisions 2026-12-01). 무료 플랜은 SQLite 방식 DO만 쓸 수 있다
   "durable_objects": { "bindings": [{ "name": "COLLECTOR", "class_name": "Collector" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Collector"] }]

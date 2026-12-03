@@ -1,4 +1,4 @@
-// 수집 전용 DB 계정(collector)이 정말 '함수만'(collect.sql 2개 + collect-settings.sql 2개 + collect-search-cycle.sql 1개) 할 수 있는지 직접 시험한다. DB에 아무것도 남기지 않는다.
+// 수집 전용 DB 계정(collector)이 정말 '함수만'(collect.sql 2개 + collect-settings.sql 2개 + collect-search-cycle.sql 1개 + collect-schedule.sql 1개) 할 수 있는지 직접 시험한다. DB에 아무것도 남기지 않는다.
 // npm run collect:db-check
 // 필요한 값(.env.local): COLLECT_DATABASE_URL (collector 계정의 연결 문자열. Neon 브랜치에서 시험할 때는 그 브랜치 주소)
 import { neon } from "@neondatabase/serverless";
@@ -86,6 +86,16 @@ await check("collect_log_run은 4KB 넘는 요약을 거절", async () => {
   throw new Error("거절하지 않음");
 });
 
+// neon/collect-schedule.sql (시각·주기). 읽기만 하는 함수라 실제로 부른다
+await check("collect_schedule 실행 (켜짐·시각 0~23·주기 1~14·마지막 성공)", async () => {
+  const rows = await sql`select enabled, run_hour, every_days, last_ok_at from collect_schedule()`;
+  if (rows.length !== 1) throw new Error(`한 줄이 아님: ${rows.length}줄`);
+  const r = rows[0];
+  if (typeof r.enabled !== "boolean") throw new Error(`enabled가 boolean이 아님: ${r.enabled}`);
+  if (!(r.run_hour >= 0 && r.run_hour <= 23)) throw new Error(`run_hour가 이상함: ${r.run_hour}`);
+  if (!(r.every_days >= 1 && r.every_days <= 14)) throw new Error(`every_days가 이상함: ${r.every_days}`);
+});
+
 console.log("할 수 없는 것 (권한 거부가 나야 함)");
 await check("games 읽기", () => denied(() => sql`select id from games limit 1`));
 await check("games 넣기", () => denied(() => sql`insert into games (id, name) values ('g-check', 'x')`));
@@ -94,12 +104,13 @@ await check("games 지우기", () => denied(() => sql`delete from games where fa
 await check("collect_seen 직접 읽기", () => denied(() => sql`select link from collect_seen limit 1`));
 await check("관리자 계정 표(user) 읽기", () => denied(() => sql`select id from "user" limit 1`));
 await check("collect_settings 직접 켜기", () => denied(() => sql`update collect_settings set enabled = true where false`));
+await check("collect_settings 직접 시각 바꾸기", () => denied(() => sql`update collect_settings set run_hour = 3, every_days = 1 where false`));
 await check("collect_settings 직접 읽기", () => denied(() => sql`select enabled from collect_settings`));
 await check("collect_runs 직접 읽기", () => denied(() => sql`select id from collect_runs limit 1`));
 await check("collect_runs 직접 지우기", () => denied(() => sql`delete from collect_runs where false`));
 
 console.log("함수 실행 권한");
-const FUNCTIONS = ["collect_unseen(text[])", "collect_record(jsonb, jsonb)", "collect_enabled()", "collect_log_run(text, jsonb)", "collect_take_turn()"];
+const FUNCTIONS = ["collect_unseen(text[])", "collect_record(jsonb, jsonb)", "collect_enabled()", "collect_log_run(text, jsonb)", "collect_take_turn()", "collect_schedule()"];
 for (const fn of FUNCTIONS) {
   await check(`${fn}: 누구나(PUBLIC) 실행할 수 없음`, async () => {
     const [r] = await sql`select has_function_privilege('public', ${fn}, 'execute') as ok`;
