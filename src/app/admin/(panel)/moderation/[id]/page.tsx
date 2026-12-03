@@ -32,14 +32,14 @@ export default async function ModerationDetailPage({ params }: { params: Promise
 
   return (
     <div className="space-y-4">
-      <NavLink href={`/admin/moderation?status=${game.status}`} className="text-sm text-blue-600">
+      <NavLink href={`/admin/moderation?status=${game.status}`} className="text-sm text-brand-600">
         ← {REVIEW_STATUS_LABEL[game.status]} 목록
       </NavLink>
 
       <div className="space-y-1">
         <div className="flex items-start justify-between gap-2">
           <h1 className="text-xl font-bold break-all">{game.name}</h1>
-          <NavLink href={`/admin/games/${game.id}/edit`} className="shrink-0 text-sm text-blue-600">수정</NavLink>
+          <NavLink href={`/admin/games/${game.id}/edit`} className="shrink-0 text-sm text-brand-600">수정</NavLink>
         </div>
         <p className="text-sm text-gray-600">
           <span className="rounded bg-gray-100 px-2 py-0.5">{REVIEW_STATUS_LABEL[game.status]}</span>
@@ -48,7 +48,7 @@ export default async function ModerationDetailPage({ params }: { params: Promise
           {game.autoScraped && <span className="ml-1 text-amber-700">· 자동 수집</span>}
         </p>
         {game.link && (
-          <a href={game.link} target="_blank" rel="noopener noreferrer" className="block text-sm break-all text-blue-600">
+          <a href={game.link} target="_blank" rel="noopener noreferrer" className="block text-sm break-all text-brand-600">
             원본 보기 ↗ <span className="text-gray-500">{game.link}</span>
           </a>
         )}

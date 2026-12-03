@@ -16,7 +16,7 @@ export default function CollectToggle({ enabled, label }: { enabled: boolean; la
       <input type="hidden" name="enabled" value={enabled ? "off" : "on"} />
       <SubmitButton
         pendingText={enabled ? "끄는 중…" : "켜는 중…"}
-        className={`w-full rounded py-2 font-semibold ${enabled ? "border border-red-300 text-red-600" : "bg-blue-600 text-white"}`}
+        className={`w-full rounded py-2 font-semibold ${enabled ? "border border-red-300 text-red-600" : "bg-brand-600 text-white"}`}
       >
         {enabled ? "자동 수집 끄기" : "자동 수집 켜기"}
       </SubmitButton>

@@ -44,13 +44,13 @@ export default async function HistoryResults({ range, page }: { range: DateRange
             {games.map((g) => (
               <li key={g.id} className="space-y-1 p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <NavLink href={`/admin/moderation/${g.id}`} className="font-medium break-all text-blue-700">
+                  <NavLink href={`/admin/moderation/${g.id}`} className="font-medium break-all text-brand-700">
                     {g.name}
                   </NavLink>
                   <span className={`shrink-0 rounded-full px-2 text-xs ${STATUS_STYLE[g.status]}`}>{REVIEW_STATUS_LABEL[g.status]}</span>
                 </div>
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500">
-                  <span className={`rounded px-1.5 font-medium ${g.autoScraped ? "bg-orange-50 text-orange-800" : "bg-blue-50 text-blue-800"}`}>
+                  <span className={`rounded px-1.5 font-medium ${g.autoScraped ? "bg-orange-50 text-orange-800" : "bg-brand-50 text-brand-800"}`}>
                     {g.autoScraped ? "자동" : "수동"}
                   </span>
                   <span>{formatDateTime(g.createdAt)}</span>
@@ -60,7 +60,7 @@ export default async function HistoryResults({ range, page }: { range: DateRange
                   </span>
                   {g.keyword && <span>검색어 &ldquo;{g.keyword}&rdquo;</span>}
                   {/^https?:\/\//.test(g.link) && (
-                    <a href={g.link} target="_blank" rel="noopener noreferrer" className="text-blue-600">
+                    <a href={g.link} target="_blank" rel="noopener noreferrer" className="text-brand-600">
                       원본 ↗
                     </a>
                   )}

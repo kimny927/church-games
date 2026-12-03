@@ -41,8 +41,8 @@ function Checks({ name, label, options, values = [] }: { name: string; label: st
       <legend className="text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={o} className="flex items-center gap-1 rounded-full border px-3 py-1 text-sm has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
-            <input type="checkbox" name={name} value={o} defaultChecked={values.includes(o)} className="accent-blue-600" />
+          <label key={o} className="flex items-center gap-1 rounded-full border px-3 py-1 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+            <input type="checkbox" name={name} value={o} defaultChecked={values.includes(o)} className="accent-brand-600" />
             {o}
           </label>
         ))}
@@ -206,7 +206,7 @@ export default function GameForm({ game }: { game?: ModerationGame }) {
         <input name="supplies" maxLength={300} defaultValue={game?.supplies} className={input} />
       </Field>
       <ActionMessage state={state} />
-      <SubmitButton pending={pending} pendingText="저장 중…" className="w-full rounded bg-blue-600 py-2 font-semibold text-white">
+      <SubmitButton pending={pending} pendingText="저장 중…" className="w-full rounded bg-brand-600 py-2 font-semibold text-white">
         {game ? "수정 저장" : "등록 (심의 대기로)"}
       </SubmitButton>
     </form>

@@ -12,5 +12,5 @@ export default function BackToList() {
     const saved = sessionStorage.getItem(LIST_SEARCH_KEY) ?? "";
     if (saved.startsWith("?")) setSearch(saved);
   }, []);
-  return <Link href={`/${search}`} className="text-sm text-blue-600">← 목록으로</Link>;
+  return <Link href={`/${search}`} className="text-sm text-brand-600">← 목록으로</Link>;
 }

@@ -69,7 +69,7 @@ export default function CollectSchedule({ schedule }: { schedule: Schedule }) {
       <SubmitButton
         pendingText="저장 중…"
         disabled={!changed}
-        className="w-full rounded border border-blue-600 py-2 font-semibold text-blue-600 disabled:border-gray-300 disabled:text-gray-400"
+        className="w-full rounded border border-brand-600 py-2 font-semibold text-brand-600 disabled:border-gray-300 disabled:text-gray-400"
       >
         시각·주기 저장
       </SubmitButton>

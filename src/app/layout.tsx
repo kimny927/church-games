@@ -14,7 +14,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen bg-white text-gray-900 antialiased">
         <header className="border-b border-gray-200">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-            <Link href="/" className="text-lg font-bold">⛪ 수련회 게임 모음</Link>
+            <Link href="/" className="text-lg font-extrabold text-brand-600">⛪ 수련회 게임 모음</Link>
           </div>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>

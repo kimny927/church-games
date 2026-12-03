@@ -24,10 +24,10 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
             {user.name}
             <span className="block text-xs text-gray-400">{ROLE_LABEL[user.role ?? ""] ?? user.role}</span>
           </p>
-          <NavLink href="/admin/profile" className="block px-3 text-blue-600">내 정보</NavLink>
-          <NavLink href="/admin/password" className="block px-3 text-blue-600">비밀번호 변경</NavLink>
+          <NavLink href="/admin/profile" className="block px-3 text-brand-600">내 정보</NavLink>
+          <NavLink href="/admin/password" className="block px-3 text-brand-600">비밀번호 변경</NavLink>
           <form action={logout} className="px-3">
-            <SubmitButton pendingText="로그아웃 중…" className="text-blue-600">로그아웃</SubmitButton>
+            <SubmitButton pendingText="로그아웃 중…" className="text-brand-600">로그아웃</SubmitButton>
           </form>
         </div>
       </aside>

@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* 디자인 토큰 (시안 A + C 컬러). 색을 바꿀 때는 여기만 고친다.
+   brand-500: 시안의 초록(#12a46a). 장식·배경용
+   brand-600~800: 흰 글자 버튼·링크 글자에 쓰는 진한 초록 (명암비 4.5 이상을 맞추려고 500보다 어둡게) */
+@theme {
+  --color-brand-50: #f0faf5;
+  --color-brand-100: #e3f5ec;
+  --color-brand-200: #c4e9d6;
+  --color-brand-500: #12a46a;
+  --color-brand-600: #0b8454;
+  --color-brand-700: #0a6e46;
+  --color-brand-800: #0d5a3b;
+}
+
 body {
   font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }

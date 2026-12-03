@@ -68,7 +68,7 @@ export default function CollectChart({ buckets, unit }: { buckets: Bucket[]; uni
                   onMouseEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onClick={() => setActive(i)}
-                  className={`flex h-full min-w-0 flex-1 flex-col-reverse items-center outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${active === i ? "bg-gray-100" : ""}`}
+                  className={`flex h-full min-w-0 flex-1 flex-col-reverse items-center outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${active === i ? "bg-gray-100" : ""}`}
                 >
                   {/* 아래 수동, 위 자동. 조각 사이 2px 흰 틈, 맨 위만 둥글게 */}
                   {b.manual > 0 && (

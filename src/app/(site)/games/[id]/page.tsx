@@ -30,7 +30,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
         href={game.link}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-6 inline-block rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white"
+        className="mt-6 inline-block rounded-lg bg-brand-600 px-5 py-3 font-semibold text-white"
       >
         원본 보러 가기 ({game.sourceType}) ↗
       </a>

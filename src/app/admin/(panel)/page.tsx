@@ -41,10 +41,10 @@ export default async function AdminHome() {
           collect={collectOn === undefined ? undefined : { text: collectOn ? "켜짐" : "꺼짐", on: collectOn }}
         />
         <div className="flex gap-4 text-sm">
-          <NavLink href="/admin/profile" className="text-blue-600">내 정보</NavLink>
-          <NavLink href="/admin/password" className="text-blue-600">비밀번호 변경</NavLink>
+          <NavLink href="/admin/profile" className="text-brand-600">내 정보</NavLink>
+          <NavLink href="/admin/password" className="text-brand-600">비밀번호 변경</NavLink>
           <form action={logout}>
-            <SubmitButton pendingText="로그아웃 중…" className="text-blue-600">로그아웃</SubmitButton>
+            <SubmitButton pendingText="로그아웃 중…" className="text-brand-600">로그아웃</SubmitButton>
           </form>
         </div>
       </div>
@@ -54,7 +54,7 @@ export default async function AdminHome() {
         <NavLink href="/admin/moderation" className="block space-y-1 rounded border p-4 hover:bg-gray-50">
           <span className="block text-sm text-gray-600">심의 대기</span>
           <span className={`block text-2xl font-bold ${pending > 0 ? "text-red-600" : ""}`}>{pending}개</span>
-          <span className="block text-sm text-blue-600">심의하기 →</span>
+          <span className="block text-sm text-brand-600">심의하기 →</span>
         </NavLink>
         <NavLink href="/admin/collect" className="block space-y-1 rounded border p-4 hover:bg-gray-50">
           <span className="block text-sm text-gray-600">자동 수집</span>

@@ -46,7 +46,7 @@ export default async function CollectPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-brand-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">자동 수집</h1>
 
       {!status.ready ? (
@@ -86,10 +86,10 @@ export default async function CollectPage({ searchParams }: { searchParams: Prom
 
           <section className="space-y-1 text-sm">
             <p>마지막 수집: {status.lastCollectedAt ? formatDateTime(status.lastCollectedAt) : "아직 없음"}</p>
-            <NavLink href="/admin/moderation?status=pending" className="text-blue-600">
+            <NavLink href="/admin/moderation?status=pending" className="text-brand-600">
               심의 대기 중인 자동 수집 게임 {status.pendingAuto}개 →
             </NavLink>
-            <NavLink href="/admin/history" className="block text-blue-600">
+            <NavLink href="/admin/history" className="block text-brand-600">
               날짜별 수집 기록·그래프 보기 →
             </NavLink>
           </section>

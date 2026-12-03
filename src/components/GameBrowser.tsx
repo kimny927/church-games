@@ -80,7 +80,7 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
           onClick={() => setFiltersOpen((o) => !o)}
           aria-expanded={filtersOpen}
           aria-controls="game-filters"
-          className={`shrink-0 rounded-lg border px-4 py-3 text-base sm:hidden ${filterCount ? "border-blue-600 text-blue-700" : "border-gray-300 text-gray-700"}`}
+          className={`shrink-0 rounded-lg border px-4 py-3 text-base sm:hidden ${filterCount ? "border-brand-600 text-brand-700" : "border-gray-300 text-gray-700"}`}
         >
           필터{filterCount ? ` ${filterCount}` : ""} {filtersOpen ? "▲" : "▼"}
         </button>
@@ -96,7 +96,7 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
                 <button
                   key={option}
                   onClick={() => toggle(key, option)}
-                  className={`rounded-full border px-3 py-1 text-sm ${on ? "border-blue-600 bg-blue-600 text-white" : "border-gray-300 bg-white text-gray-700"}`}
+                  className={`rounded-full border px-3 py-1 text-sm ${on ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white text-gray-700"}`}
                 >
                   {option}
                 </button>
@@ -109,7 +109,7 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
       <div className="mt-6 flex items-center justify-between">
         <p className="text-sm text-gray-500">게임 {results.length}개</p>
         {hasConditions && (
-          <button type="button" onClick={reset} className="text-sm text-blue-600">
+          <button type="button" onClick={reset} className="text-sm text-brand-600">
             조건 초기화
           </button>
         )}
