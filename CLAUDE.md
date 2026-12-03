@@ -7,6 +7,7 @@
   - `docs/project-overview.md`: 무엇을, 누구를 위해 만드는지
   - `docs/dev-plan.md`: 1단계 MVP 범위와 일정
   - `docs/decisions.md`: 지금까지 내린 결정과 이유
+  - `docs/design-system.md`: 디자인 토큰(색·모서리·간격)과 화면 패턴. 화면을 만들거나 고칠 때 따른다
 - 사람: 진선(아이디어·기획), 나연(개발). 문서에서 '친구'라고 쓰지 말고 이름으로 쓴다.
 - 기획 원본은 노션에 있음 (`docs/project-overview.md`의 링크 참고). 게임 데이터는 Neon `games` 테이블이 기준이다 (노션 게임 DB는 비어 있음)
 
@@ -57,7 +58,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 
 ## 기술 스택
 **프론트엔드·배포:**
-- Next.js 15 (App Router, `src/app`), TypeScript, Tailwind CSS 4
+- Next.js 15 (App Router, `src/app`), TypeScript, Tailwind CSS 4. 색은 `src/app/globals.css`의 `@theme` 토큰(`brand-*`, 초록빛으로 덮어쓴 `gray-*`)만 쓴다 (`docs/design-system.md`)
 - Cloudflare Workers + OpenNext 어댑터 (`@opennextjs/cloudflare`, 무료, 상업 사용 OK) + GitHub 자동 배포(Workers Builds)
   - 설정: `wrangler.jsonc`, `open-next.config.ts`. Edge 런타임(`export const runtime = "edge"`)은 쓰지 않는다
 

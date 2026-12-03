@@ -16,18 +16,18 @@ export default async function PanelLayout({ children }: Readonly<{ children: Rea
   const collectBadge: CollectBadge | undefined = collect?.ready ? { text: collect.enabled ? "켜짐" : "꺼짐", on: collect.enabled } : undefined;
 
   return (
-    <div className="mx-auto max-w-md md:grid md:max-w-none md:grid-cols-[12rem_minmax(0,1fr)] md:gap-8">
+    <div className="mx-auto max-w-md md:grid md:max-w-none md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
       <aside className="hidden md:sticky md:top-6 md:block md:self-start">
         <AdminNav variant="sidebar" role={user.role} pending={pending} collect={collectBadge} />
-        <div className="mt-6 space-y-2 border-t pt-4 text-sm">
-          <p className="px-3 text-gray-600">
+        <div className="mt-6 space-y-2 border-t border-gray-200 pt-4 text-sm">
+          <p className="px-3 font-semibold text-gray-900">
             {user.name}
-            <span className="block text-xs text-gray-400">{ROLE_LABEL[user.role ?? ""] ?? user.role}</span>
+            <span className="block text-xs font-normal text-gray-500">{ROLE_LABEL[user.role ?? ""] ?? user.role}</span>
           </p>
-          <NavLink href="/admin/profile" className="block px-3 text-brand-600">내 정보</NavLink>
-          <NavLink href="/admin/password" className="block px-3 text-brand-600">비밀번호 변경</NavLink>
+          <NavLink href="/admin/profile" className="block px-3 text-gray-600 hover:text-brand-700">내 정보</NavLink>
+          <NavLink href="/admin/password" className="block px-3 text-gray-600 hover:text-brand-700">비밀번호 변경</NavLink>
           <form action={logout} className="px-3">
-            <SubmitButton pendingText="로그아웃 중…" className="text-brand-600">로그아웃</SubmitButton>
+            <SubmitButton pendingText="로그아웃 중…" className="text-gray-600 hover:text-brand-700">로그아웃</SubmitButton>
           </form>
         </div>
       </aside>

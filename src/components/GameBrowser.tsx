@@ -72,7 +72,7 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
           onChange={(e) => setQuery(e.target.value)}
           maxLength={QUERY_MAX}
           placeholder="게임 이름, 말씀, 준비물, 태그로 검색 (여러 단어 가능)"
-          className="min-w-0 flex-1 rounded-lg border border-gray-300 px-4 py-3 text-base"
+          className="min-w-0 flex-1 rounded-xl border border-transparent bg-gray-100 px-4 py-3 text-base placeholder:text-gray-500 focus:border-brand-500 focus:bg-white focus:outline-none"
         />
         {/* 휴대폰에서만 보이는 필터 펼치기 버튼. 고른 조건 수를 같이 보여 줘서 접혀 있어도 걸러지는 중인 걸 안다 */}
         <button
@@ -80,23 +80,24 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
           onClick={() => setFiltersOpen((o) => !o)}
           aria-expanded={filtersOpen}
           aria-controls="game-filters"
-          className={`shrink-0 rounded-lg border px-4 py-3 text-base sm:hidden ${filterCount ? "border-brand-600 text-brand-700" : "border-gray-300 text-gray-700"}`}
+          className={`shrink-0 rounded-xl border px-4 py-3 text-base sm:hidden ${filterCount ? "border-brand-600 text-brand-700" : "border-gray-200 text-gray-700"}`}
         >
           필터{filterCount ? ` ${filterCount}` : ""} {filtersOpen ? "▲" : "▼"}
         </button>
       </div>
 
-      <div id="game-filters" className={`mt-4 space-y-2 ${filtersOpen ? "" : "hidden"} sm:block`}>
+      <div id="game-filters" className={`mt-4 space-y-2.5 rounded-2xl border border-gray-200 p-4 ${filtersOpen ? "" : "hidden"} sm:block sm:px-5`}>
         {(Object.keys(FILTERS) as FilterKey[]).map((key) => (
           <div key={key} className="flex flex-wrap items-center gap-2">
-            <span className="w-20 shrink-0 text-sm font-semibold text-gray-600">{LABELS[key]}</span>
+            <span className="w-20 shrink-0 text-sm font-medium text-gray-600">{LABELS[key]}</span>
             {FILTERS[key].map((option) => {
               const on = selected[key].includes(option);
               return (
                 <button
                   key={option}
                   onClick={() => toggle(key, option)}
-                  className={`rounded-full border px-3 py-1 text-sm ${on ? "border-brand-600 bg-brand-600 text-white" : "border-gray-300 bg-white text-gray-700"}`}
+                  aria-pressed={on}
+                  className={`rounded-full px-3 py-1.5 text-sm ${on ? "bg-gray-900 font-medium text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
                 >
                   {option}
                 </button>
@@ -107,28 +108,29 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
       </div>
 
       <div className="mt-6 flex items-center justify-between">
-        <p className="text-sm text-gray-500">게임 {results.length}개</p>
+        <p className="text-sm text-gray-600">게임 <b className="text-gray-900">{results.length}</b>개</p>
         {hasConditions && (
-          <button type="button" onClick={reset} className="text-sm text-brand-600">
+          <button type="button" onClick={reset} className="text-sm font-medium text-brand-600">
             조건 초기화
           </button>
         )}
       </div>
-      <ul className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* 시안 A(장터형): 휴대폰은 왼쪽 정사각 사진 + 오른쪽 글 목록, 넓은 화면은 정사각 사진 카드 격자.
+          사진이 없는 게임도 같은 자리에 기본 모양을 둬서 줄이 맞게 한다 */}
+      <ul className="mt-2 divide-y divide-gray-200 sm:mt-4 sm:grid sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 sm:divide-y-0 lg:grid-cols-4">
         {results.map((g) => (
           <li key={g.id}>
-            <Link href={`/games/${g.id}`} className="block h-full overflow-hidden rounded-xl border border-gray-200 hover:shadow-md">
-              {/* 썸네일이 있는 게임만 위에 보여 준다. 깨지면 같은 크기의 기본 모양이라 카드 모양은 그대로 */}
-              {g.thumbnailUrl && <Thumbnail src={g.thumbnailUrl} fallback={g.sourceType} className="aspect-video w-full" />}
-              <div className="p-4">
-                <p className="text-xs text-gray-500">{g.sourceType} · {g.duration} · {g.groupSize}</p>
-                <h2 className="mt-1 text-lg font-bold">{g.name}</h2>
-                <p className="mt-2 line-clamp-3 text-sm text-gray-700">{g.summary}</p>
-                <div className="mt-3 flex flex-wrap gap-1">
-                  {g.tags.map((t) => (
-                    <span key={t} className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">#{t}</span>
-                  ))}
-                </div>
+            <Link href={`/games/${g.id}`} className="group flex gap-4 py-4 sm:block sm:py-0">
+              <Thumbnail
+                src={g.thumbnailUrl}
+                fallback={g.sourceType}
+                className="aspect-square w-26 shrink-0 rounded-xl sm:w-full sm:rounded-2xl"
+              />
+              <div className="min-w-0 sm:mt-3">
+                <h2 className="line-clamp-2 text-base font-medium leading-snug group-hover:underline">{g.name}</h2>
+                <p className="mt-1 text-[13px] text-gray-500">{g.sourceType} · {g.duration} · {g.groupSize}</p>
+                <p className="mt-1 text-sm font-bold">{g.budget}</p>
+                <p className="mt-1 line-clamp-1 text-xs text-brand-600">{g.tags.map((t) => `#${t}`).join(" ")}</p>
               </div>
             </Link>
           </li>
@@ -137,7 +139,7 @@ export default function GameBrowser({ games, initial }: { games: Game[]; initial
       {results.length === 0 && (
         <div className="mt-8 text-center">
           <p className="text-gray-500">조건에 맞는 게임이 없어요.</p>
-          <button type="button" onClick={reset} className="mt-3 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700">
+          <button type="button" onClick={reset} className="mt-3 rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-700">
             조건 초기화
           </button>
         </div>

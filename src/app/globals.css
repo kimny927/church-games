@@ -11,6 +11,18 @@
   --color-brand-600: #0b8454;
   --color-brand-700: #0a6e46;
   --color-brand-800: #0d5a3b;
+
+  /* 회색은 시안 C의 초록빛 회색으로 바꾼다. gray-* 클래스를 그대로 쓰면서 전체 톤만 맞추려고 Tailwind 기본 gray를 덮어쓴다 */
+  --color-gray-50: #f6faf7;
+  --color-gray-100: #eef6f1;
+  --color-gray-200: #e1ebe5;
+  --color-gray-300: #c9d6ce;
+  --color-gray-400: #9aa79f;
+  --color-gray-500: #7a8780;
+  --color-gray-600: #63706a;
+  --color-gray-700: #46524c;
+  --color-gray-800: #2f3a34;
+  --color-gray-900: #1d2621;
 }
 
 body {

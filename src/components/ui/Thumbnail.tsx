@@ -16,7 +16,7 @@ export default function Thumbnail({ src, fallback, className = "" }: { src?: str
   }, [src]);
 
   if (!src || failedSrc === src) {
-    return <div className={`flex items-center justify-center bg-gray-100 text-sm text-gray-400 ${className}`}>{fallback}</div>;
+    return <div className={`flex items-center justify-center bg-brand-50 text-sm font-medium text-brand-600/70 ${className}`}>{fallback}</div>;
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element

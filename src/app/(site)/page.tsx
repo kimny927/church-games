@@ -11,7 +11,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">수련회 게임 찾기</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">수련회 게임 찾기</h1>
       <p className="mt-1 text-gray-600">온라인에 공유된 교회 게임을 골라 소개합니다.</p>
       <div className="mt-6">
         {games.length > 0 ? (

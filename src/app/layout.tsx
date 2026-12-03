@@ -12,12 +12,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="ko">
       <body className="min-h-screen bg-white text-gray-900 antialiased">
-        <header className="border-b border-gray-200">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-            <Link href="/" className="text-lg font-extrabold text-brand-600">⛪ 수련회 게임 모음</Link>
+        <header className="border-b border-gray-200 bg-white">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+            <Link href="/" className="text-lg font-extrabold text-brand-600">수련회 게임 모음</Link>
           </div>
         </header>
-        <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</main>
         <Footer />
       </body>
     </html>
