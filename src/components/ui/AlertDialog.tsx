@@ -19,7 +19,7 @@ export default function AlertDialog({ title, message, onClose }: { title: string
       <p className="font-semibold">{title}</p>
       <p className="mt-2 text-sm text-gray-700">{message}</p>
       <form method="dialog" className="mt-4 text-right">
-        <button autoFocus className="rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white">확인</button>
+        <button autoFocus className="rounded bg-brand-600 px-4 py-2 text-sm font-semibold text-white">확인</button>
       </form>
     </dialog>
   );

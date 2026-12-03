@@ -61,7 +61,7 @@ export default function ReviewPanel({ game }: { game: ModerationGame }) {
             <SubmitButton
               disabled={deciding || needsCheck}
               pendingText="승인 중…"
-              className="w-full rounded bg-blue-600 py-2 font-semibold text-white"
+              className="w-full rounded bg-brand-600 py-2 font-semibold text-white"
             >
               {game.status === "pending" ? "승인" : "다시 승인"}
             </SubmitButton>

@@ -31,7 +31,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-brand-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">수집 기록</h1>
       <p className="text-sm text-gray-600">관리자가 등록한 게임(수동)과 자동 수집 게임을 등록한 날짜로 보여 줘요. 영구 삭제한 게임은 빠져요.</p>
 
@@ -46,7 +46,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                 key={q.days}
                 href={historyHref(r)}
                 aria-current={on ? "page" : undefined}
-                className={`rounded-full border px-3 py-1 ${on ? "border-blue-600 bg-blue-600 text-white" : ""}`}
+                className={`rounded-full border px-3 py-1 ${on ? "border-brand-600 bg-brand-600 text-white" : ""}`}
               >
                 최근 {q.label}
               </NavLink>
@@ -64,7 +64,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
             <span className="text-xs text-gray-500">끝</span>
             <input type="date" name="to" defaultValue={range.to} max={today} required className="rounded border px-2 py-1" />
           </label>
-          <button className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white">보기</button>
+          <button className="rounded bg-brand-600 px-3 py-1.5 font-semibold text-white">보기</button>
         </Form>
         <p className="text-xs text-gray-500">최대 1년까지 볼 수 있어요.</p>
       </section>

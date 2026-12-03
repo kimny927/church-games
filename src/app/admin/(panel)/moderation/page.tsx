@@ -49,7 +49,7 @@ export default async function ModerationPage({
 
   return (
     <div className="space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-brand-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">게임 심의</h1>
       <nav className="flex gap-2 text-sm">
         {TABS.map((t) => (
@@ -57,7 +57,7 @@ export default async function ModerationPage({
             key={t}
             href={`/admin/moderation?status=${t}`}
             aria-current={t === status ? "page" : undefined}
-            className={`rounded-full border px-3 py-1 ${t === status ? "border-blue-600 bg-blue-600 text-white" : ""}`}
+            className={`rounded-full border px-3 py-1 ${t === status ? "border-brand-600 bg-brand-600 text-white" : ""}`}
           >
             {REVIEW_STATUS_LABEL[t]} {counts[t]}
           </NavLink>

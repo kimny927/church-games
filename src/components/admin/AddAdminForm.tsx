@@ -17,7 +17,7 @@ export default function AddAdminForm() {
           <option value="admin">관리자</option>
           <option value="owner">최고 관리자</option>
         </select>
-        <SubmitButton pendingText="추가 중…" className="rounded bg-blue-600 px-4 py-2 font-semibold text-white">
+        <SubmitButton pendingText="추가 중…" className="rounded bg-brand-600 px-4 py-2 font-semibold text-white">
           추가
         </SubmitButton>
       </div>

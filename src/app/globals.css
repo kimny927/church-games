@@ -1,5 +1,46 @@
 @import "tailwindcss";
 
+/* 디자인 토큰 (시안 A + C 컬러). 색을 바꿀 때는 여기만 고친다.
+   brand-500: 시안의 초록(#12a46a). 장식·배경용
+   brand-600~800: 흰 글자 버튼·링크 글자에 쓰는 진한 초록 (명암비 4.5 이상을 맞추려고 500보다 어둡게) */
+@theme {
+  --color-brand-50: #f0faf5;
+  --color-brand-100: #e3f5ec;
+  --color-brand-200: #c4e9d6;
+  --color-brand-500: #12a46a;
+  --color-brand-600: #0b8454;
+  --color-brand-700: #0a6e46;
+  --color-brand-800: #0d5a3b;
+
+  /* 회색은 시안 C의 초록빛 회색으로 바꾼다. gray-* 클래스를 그대로 쓰면서 전체 톤만 맞추려고 Tailwind 기본 gray를 덮어쓴다 */
+  --color-gray-50: #f6faf7;
+  --color-gray-100: #eef6f1;
+  --color-gray-200: #e1ebe5;
+  --color-gray-300: #c9d6ce;
+  --color-gray-400: #9aa79f;
+  --color-gray-500: #7a8780;
+  --color-gray-600: #63706a;
+  --color-gray-700: #46524c;
+  --color-gray-800: #2f3a34;
+  --color-gray-900: #1d2621;
+
+  /* 페이지 바탕. 흰색보다 아주 옅은 초록빛 (시안의 바탕색). 머리글·카드도 이 바탕 위에 선으로만 나눈다 */
+  --color-canvas: #fbfdfb;
+
+  /* 사진 없는 게임의 기본 모양 바탕 (시안의 파스텔 7가지). 게임 id로 하나를 고른다 (ui/Thumbnail.tsx) */
+  --color-thumb-1: #d5f1e3;
+  --color-thumb-2: #fff1c2;
+  --color-thumb-3: #dcefff;
+  --color-thumb-4: #ffe1d6;
+  --color-thumb-5: #e6f6d8;
+  --color-thumb-6: #d8f0ee;
+  --color-thumb-7: #e9e3fb;
+
+  /* 기본 모양 안의 출처 아이콘 색 (유튜브 재생 버튼, 인스타그램 고리) */
+  --color-youtube: #ff4c3e;
+  --color-instagram: #d637a8;
+}
+
 body {
   font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }

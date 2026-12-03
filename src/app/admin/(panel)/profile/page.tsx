@@ -10,7 +10,7 @@ export default async function ProfilePage() {
   const { user } = await requireAdmin({ fresh: true });
   return (
     <div className="max-w-xl space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-brand-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">내 정보</h1>
       <dl className="grid grid-cols-[5rem_1fr] gap-y-2 text-sm">
         <dt className="font-semibold text-gray-600">이메일</dt>
@@ -19,7 +19,7 @@ export default async function ProfilePage() {
         <dd>{ROLE_LABEL[user.role ?? ""] ?? user.role}</dd>
       </dl>
       <NicknameForm current={user.name} />
-      <NavLink href="/admin/password" className="block text-sm text-blue-600">비밀번호 변경 →</NavLink>
+      <NavLink href="/admin/password" className="block text-sm text-brand-600">비밀번호 변경 →</NavLink>
     </div>
   );
 }

@@ -15,7 +15,7 @@ export default async function AdminsPage() {
   });
   return (
     <div className="space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-brand-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">관리자 관리</h1>
       <AddAdminForm />
       <ul className="space-y-2">
