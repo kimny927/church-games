@@ -58,7 +58,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 
 ## 기술 스택
 **프론트엔드·배포:**
-- Next.js 15 (App Router, `src/app`), TypeScript, Tailwind CSS 4. 색은 `src/app/globals.css`의 `@theme` 토큰(`brand-*`, 초록빛으로 덮어쓴 `gray-*`)만 쓴다 (`docs/design-system.md`)
+- Next.js 15 (App Router, `src/app`), TypeScript, Tailwind CSS 4. 색은 `src/app/globals.css`의 `@theme` 토큰(`brand-*`, 초록빛으로 덮어쓴 `gray-*`, 페이지 바탕 `canvas`, 사진 없는 게임 바탕 `thumb-*` 등)만 쓴다 (`docs/design-system.md`)
 - Cloudflare Workers + OpenNext 어댑터 (`@opennextjs/cloudflare`, 무료, 상업 사용 OK) + GitHub 자동 배포(Workers Builds)
   - 설정: `wrangler.jsonc`, `open-next.config.ts`. Edge 런타임(`export const runtime = "edge"`)은 쓰지 않는다
 
@@ -109,6 +109,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - `src/app/(site)/games/[id]/page.tsx`: 게임 상세 페이지
 - `src/components/Footer.tsx`: 신천지 금지 안내 (모든 페이지에 유지)
 - `src/components/ui/`: 공통 UI (`Spinner`, `LoadingScreen`, `SubmitButton`, `NavLink`, `Toast`(잠깐 뜨는 알림), `AlertDialog`(확인 팝업), `Thumbnail`(외부 이미지, 없거나 깨지면 기본 모양), `CopyButton`(클립보드 복사)). 테마를 바꿀 때 여기부터 고친다
+- 머리글(`src/app/layout.tsx`): `src/components/SiteLogo.tsx`(관리자 화면이면 로고 옆에 '관리자'), `HeaderBack.tsx`(휴대폰 게임 상세에서 왼쪽에 '← 목록으로', 로고는 오른쪽)
 - `src/components/GameInfo.tsx`: 게임 세부 정보 표. 사용자 상세 페이지와 관리자 심의 세부가 같이 쓴다 (사용자 상세는 `variant="detail"`, 시안 모양은 `docs/design-system.md`)
   - 폼 제출 버튼은 `SubmitButton` (서버 액션 폼이면 제출 중을 스스로 앎, 아니면 `pending` prop)
   - 화면 전환: 사용자 페이지는 `src/app/(site)/loading.tsx`(URL엔 `(site)`가 안 붙음), 관리자 화면은 링크에 `NavLink`. 관리자 쪽에 `loading.tsx`를 두면 응답을 먼저 보내서 `requireAdmin`의 redirect가 307이 아니게 되므로 두지 않는다
@@ -124,7 +125,7 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - `src/lib/auth-client.ts`, `src/components/admin/LoginForm.tsx`·`PasswordForm.tsx`: 로그인·비밀번호 변경 폼. 요청 제한은 `/api/auth/*` HTTP 경로에만 걸리므로 이 둘은 서버 액션에서 `auth.api`를 직접 부르지 않는다
 - `src/app/api/auth/[...all]/route.ts`: Better Auth HTTP 엔드포인트
 - `src/app/admin/`: `layout.tsx`(noindex), `login/`, `password/`(임시 비밀번호로 첫 로그인 시 강제). 둘은 메뉴 없이 좁은 한 칸
-- `src/app/admin/(panel)/`: 로그인 뒤 화면 묶음(라우트 그룹, 주소엔 안 붙음, decisions 2026-12-03). `layout.tsx`가 넓은 화면(md 이상)에 왼쪽 메뉴(`src/components/admin/AdminNav.tsx`, 메뉴 목록은 여기 한 곳·지금 화면 강조)와 사용자 정보·로그아웃(`actions.ts`)을 두고, 휴대폰은 `max-w-md` 한 칸 그대로. 배지 숫자는 `summary.ts`(`cache`로 요청당 한 번). 권한 확인은 레이아웃이 아니라 각 페이지·서버 액션에서. `page.tsx`(홈): 휴대폰은 메뉴 카드, 넓은 화면은 요약 카드(심의 대기·자동 수집 다음 실행). `profile/`(내 정보: 닉네임 변경). 각 화면의 '← 관리자 홈'은 휴대폰에만, 폼 화면은 `max-w-xl`
+- `src/app/admin/(panel)/`: 로그인 뒤 화면 묶음(라우트 그룹, 주소엔 안 붙음, decisions 2026-12-03). `layout.tsx`가 넓은 화면(md 이상)에 왼쪽 메뉴(`src/components/admin/AdminNav.tsx`, 메뉴 목록은 여기 한 곳·지금 화면 강조)와 사용자 정보·로그아웃(`actions.ts`)을 두고, 휴대폰은 `max-w-md` 한 칸 그대로. 배지 숫자는 `summary.ts`(`cache`로 요청당 한 번). 권한 확인은 레이아웃이 아니라 각 페이지·서버 액션에서. `page.tsx`(홈): 휴대폰은 요약 카드 2칸 + 메뉴 목록, 넓은 화면은 인사 + 요약 카드(심의 대기·자동 수집 다음 실행). `profile/`(내 정보: 닉네임 변경). 각 화면의 '← 관리자 홈'은 휴대폰에만, 폼 화면은 `max-w-xl`
 - 관리자 닉네임: Better Auth의 `user.name`을 쓴다 (DB 변경 없음). 규칙은 `src/lib/nickname.ts`, 중복 확인은 `db.ts`의 `isNicknameTaken`. 심의 기록·관리자 목록에 이메일 대신 닉네임을 보여 준다
 - `src/app/admin/(panel)/admins/`: 관리자 관리 (owner 전용: 이메일·닉네임·역할로 추가, 임시 비밀번호 한 번 표시, 초기화, 역할 변경, 삭제). 서버 액션은 `actions.ts`, 임시 비밀번호는 URL이 아니라 액션 반환값으로만 보여준다
 - `src/app/admin/(panel)/moderation/`: 게임 심의 (owner·admin). 목록(`page.tsx`)은 대기/승인/거절 탭과 항목만 20개씩 보여 주고(`?page=`, offset 페이징, 범위를 넘으면 마지막 쪽으로, `src/components/admin/Pagination.tsx`), 세부(`[id]/page.tsx`)에서 내용을 보고 승인·거절(사유 필수)·거절로 내리기·다시 승인·다시 심의하기·영구 삭제·메모를 한다 (`src/components/admin/ReviewPanel.tsx`)
