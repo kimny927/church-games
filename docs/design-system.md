@@ -13,6 +13,8 @@
 | [`list-mobile.png`](design/list-mobile.png) | 게임 목록, 휴대폰(폭 375px) | 750×1734 |
 | [`admin-home-pc.png`](design/admin-home-pc.png) | 관리자 홈, 넓은 화면 | 2400×1302 |
 | [`admin-home-mobile.png`](design/admin-home-mobile.png) | 관리자 홈, 휴대폰 | 750×1086 |
+| [`detail-pc.png`](design/detail-pc.png) | 게임 상세, 넓은 화면 | 2400×2530 |
+| [`detail-mobile.png`](design/detail-mobile.png) | 게임 상세, 휴대폰 | 750×2284 |
 
 ![최종 디자인 한눈에 보기](design/overview.png)
 
@@ -89,6 +91,11 @@
   - 썸네일이 없는 게임도 같은 자리에 기본 모양(파스텔 바탕 + 출처 아이콘)을 둬서 줄이 맞는다.
   - 예산은 가격처럼 굵게 보여 준다. 나중에 판매 게임은 이 자리에 가격이 들어간다.
   - 카드에서 소개글(summary)은 뺐다. 상세 화면에서 본다. 검색은 소개글까지 그대로 찾는다.
+
+**사용자 게임 상세** (`src/app/(site)/games/[id]/page.tsx`, 시안 `detail-pc.png`·`detail-mobile.png`, 아직 코드에 적용 전)
+- PC: 왼쪽 정사각 썸네일(480px, `rounded-2xl`), 오른쪽에 유형 배지(`brand-100`) → 이름(30px, 800) → 출처·시간·인원 → **예산**(24px, 800, 나중에 가격 자리) → 태그(`brand-600` 글자) → 세부 정보 표(줄로 나눔) → '원본 보러 가기' 버튼(`brand-600`, 꽉 찬 폭) + '링크 복사'(`CopyButton`) → "요약과 원본 링크만 소개해요" 안내 한 줄. 아래에 소개 | 팁과 후기 두 칸.
+- 휴대폰: 꽉 찬 정사각 썸네일 → 배지·이름·예산·태그 → 굵은 구분선 → 소개 → 세부 정보 표 → 팁과 후기 자리. '원본 보러 가기'와 '복사'는 화면 아래에 늘 떠 있는 바(sticky)로 둔다 (시안 이미지는 페이지 끝에 그려 둠).
+- '비슷한 게임' 줄은 시안 제안이라 아직 만들지 않는다.
 
 **관리자** (`src/app/admin/(panel)/`, `src/components/admin/AdminNav.tsx`)
 - 머리글: 관리자 화면에서는 로고 옆에 작은 `관리자` 글자(`src/components/SiteLogo.tsx`).
