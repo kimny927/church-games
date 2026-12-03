@@ -1,6 +1,7 @@
-// 수집 전용 DB 계정(collector)으로 Neon에 붙는다. 이 계정은 neon/collect*.sql의 함수 5개만 실행할 수 있다
+// 수집 전용 DB 계정(collector)으로 Neon에 붙는다. 이 계정은 neon/collect*.sql의 함수 6개만 실행할 수 있다
 // (표를 직접 읽거나 쓰지 못함). 쿼리 1개가 외부 호출 1번이다 (HTTP 드라이버)
 import { neon } from "@neondatabase/serverless";
+import { isValidSchedule, type ScheduleState } from "../../../src/lib/collect-schedule";
 import { newGameId } from "../../../src/lib/game-id";
 import type { CollectMeta } from "../../../src/lib/types";
 import type { GameDraft } from "./draft";
@@ -16,12 +17,21 @@ export type Store = ReturnType<typeof createStore>;
 export function createStore(databaseUrl: string) {
   const sql = neon(databaseUrl);
   return {
-    // 관리자가 자동 수집을 켜 두었는지 (neon/collect-settings.sql). 오류는 그대로 던져서 부른 쪽이 '꺼짐'으로 처리한다
-    async enabled(): Promise<boolean> {
+    // 켜기/끄기·시각·주기와 마지막 성공 시각 (neon/collect-schedule.sql). 판단은 collectDue가 한다.
+    // 오류는 그대로 던져서 부른 쪽이 '꺼짐'으로 처리한다. 이 Worker는 collect_enabled()를 더 이상 부르지 않는다 (예전 Worker용으로 남김)
+    async schedule(): Promise<ScheduleState> {
       try {
-        const rows = await sql`select collect_enabled() as on`;
-        return rows[0]?.on === true;
+        const [r] = await sql`select enabled, run_hour, every_days, last_ok_at from collect_schedule()`;
+        const s: ScheduleState = {
+          enabled: r?.enabled === true,
+          runHour: Number(r?.run_hour),
+          everyDays: Number(r?.every_days),
+          lastOkAt: r?.last_ok_at ? new Date(r.last_ok_at as string) : null,
+        };
+        if (!isValidSchedule(s) || (s.lastOkAt && Number.isNaN(s.lastOkAt.getTime()))) throw new StoreError("시각·주기 값이 이상함");
+        return s;
       } catch (e) {
+        if (e instanceof StoreError) throw e;
         throw new StoreError(`설정 확인 실패 (${dbErrorCode(e)})`);
       }
     },

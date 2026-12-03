@@ -1,5 +1,6 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import type { DailyCount } from "./collect-history";
+import type { CollectSchedule } from "./collect-schedule";
 import { newGameId } from "./game-id";
 import type { CollectMeta, Game, GameInput, ModerationGame, ReviewStatus } from "./types";
 
@@ -114,16 +115,19 @@ export type CollectStatus =
       updatedBy?: string; // 닉네임 (계정이 지워졌으면 없음)
       updatedAt?: Date;
       lastCollectedAt?: Date; // 마지막으로 실제 수집한(ok) 시각
+      schedule?: CollectSchedule; // 시각·주기 (collect-schedule.sql 실행 전이면 없음)
       pendingAuto: number; // 심의 대기 중인 자동 수집 게임
       runs: CollectRun[]; // 최근 7개
     };
 
 const UNDEFINED_TABLE = "42P01";
+const UNDEFINED_COLUMN = "42703";
 
 export async function getCollectStatus(): Promise<CollectStatus> {
   try {
-    const [settings, runs, counts] = await Promise.all([
+    const [settings, schedule, runs, counts] = await Promise.all([
       sql()`select s.enabled, s.updated_at, u.name as updated_by from collect_settings s left join "user" u on u.id = s.updated_by where s.id`,
+      getCollectSchedule(),
       sql()`select ran_at, status, summary from collect_runs order by ran_at desc, id desc limit 7`,
       sql()`select
               (select max(ran_at) from collect_runs where status = 'ok') as last_ok,
@@ -136,6 +140,7 @@ export async function getCollectStatus(): Promise<CollectStatus> {
       updatedBy: (s?.updated_by as string) ?? undefined,
       updatedAt: (s?.updated_at as Date) ?? undefined,
       lastCollectedAt: (counts[0].last_ok as Date) ?? undefined,
+      schedule,
       pendingAuto: counts[0].pending_auto as number,
       runs: runs.map((r) => ({ ranAt: r.ran_at as Date, status: r.status as CollectRun["status"], summary: (r.summary as Record<string, unknown>) ?? null })),
     };
@@ -196,6 +201,25 @@ export async function getCollectedGames(start: Date, end: Date, page: { limit: n
     keyword: (r.keyword as string) ?? undefined,
   }));
   return { games, total: n as number };
+}
+
+// 시각·주기는 따로 읽는다: collect-schedule.sql 실행 전(칼럼 없음)에도 켜기/끄기 화면은 그대로 보이게
+async function getCollectSchedule(): Promise<CollectSchedule | undefined> {
+  try {
+    const [r] = await sql()`select run_hour, every_days from collect_settings where id`;
+    return r ? { runHour: r.run_hour as number, everyDays: r.every_days as number } : undefined;
+  } catch (e) {
+    if ((e as { code?: string }).code === UNDEFINED_COLUMN) return undefined;
+    throw e;
+  }
+}
+
+// 시각·주기 저장. 값 검사는 actions.ts와 DB 제약조건이 한다. 바뀐 줄이 없으면 false (SQL 실행 전)
+export async function setCollectSchedule(schedule: CollectSchedule, userId: string): Promise<boolean> {
+  const rows = await sql()`
+    update collect_settings set run_hour = ${schedule.runHour}, every_days = ${schedule.everyDays}, updated_by = ${userId}, updated_at = now()
+    where id returning id`;
+  return rows.length > 0;
 }
 
 // 켤지 끌지를 값으로 받는다 (두 번 눌러도 결과가 같게). 바뀐 줄이 없으면 false (SQL 실행 전)

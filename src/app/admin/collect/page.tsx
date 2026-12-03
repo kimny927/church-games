@@ -1,13 +1,29 @@
+import CollectSchedule from "@/components/admin/CollectSchedule";
 import CollectToggle from "@/components/admin/CollectToggle";
 import NavLink from "@/components/ui/NavLink";
 import Toast from "@/components/ui/Toast";
 import { requireAdmin } from "@/lib/admin";
+import { nextRunAt, scheduleLabel } from "@/lib/collect-schedule";
 import { getCollectStatus, type CollectRun } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-const DONE_MESSAGE: Record<string, string> = { on: "자동 수집을 켰습니다", off: "자동 수집을 껐습니다" };
+const DONE_MESSAGE: Record<string, string> = {
+  on: "자동 수집을 켰습니다",
+  off: "자동 수집을 껐습니다",
+  schedule: "수집 시각·주기를 저장했습니다",
+};
+
+// "12/9(수) 06:00" (KST)
+function formatRunAt(d: Date) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", hourCycle: "h23" })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.month}/${p.day}(${p.weekday}) ${p.hour}:00`;
+}
 
 // 실행 기록 한 줄: 결과와 AI 호출 수만 (기록에는 제목·링크가 없다)
 function runText(run: CollectRun) {
@@ -32,6 +48,11 @@ export default async function CollectPage({ searchParams }: { searchParams: Prom
   await requireAdmin();
   const { done } = await searchParams;
   const status = await getCollectStatus();
+  const schedule = status.ready ? status.schedule : undefined;
+  const label = schedule ? scheduleLabel(schedule) : "매일 06:00"; // SQL 실행 전에는 예전 Worker(매일 06:00)
+  const next = status.ready && schedule
+    ? nextRunAt({ ...schedule, enabled: status.enabled, lastOkAt: status.lastCollectedAt ?? null }, new Date())
+    : undefined;
 
   return (
     <div className="space-y-4">
@@ -50,16 +71,28 @@ export default async function CollectPage({ searchParams }: { searchParams: Prom
               {status.enabled ? "켜짐" : "꺼짐"}
             </p>
             <p className="text-sm text-gray-600">
-              매일 06:00에 키워드 하나로 블로그나 유튜브 한 곳을 검색해(키워드·출처를 날마다 차례로 바꿈) 최대 3개를 심의 대기에 올려요.
+              {label}에 키워드 하나로 블로그나 유튜브 한 곳을 검색해(키워드·출처를 실행마다 차례로 바꿈) 최대 3개를 심의 대기에 올려요.
               자동으로 승인하지 않아요.
             </p>
+            {schedule && (
+              <p className="text-sm font-medium">
+                {next ? `다음 실행 예정: ${formatRunAt(next)}` : "꺼져 있어 실행하지 않아요"}
+              </p>
+            )}
             {status.updatedAt && (
               <p className="text-xs text-gray-500">
                 마지막 변경: {status.updatedBy ?? "알 수 없음"} · {formatDateTime(status.updatedAt)}
               </p>
             )}
-            <CollectToggle enabled={status.enabled} />
+            <CollectToggle enabled={status.enabled} label={label} />
           </section>
+
+          {schedule && (
+            <section className="space-y-2 rounded border p-3">
+              <h2 className="text-sm font-semibold">수집 시각·주기</h2>
+              <CollectSchedule schedule={schedule} />
+            </section>
+          )}
 
           <section className="space-y-1 text-sm">
             <p>마지막 수집: {status.lastCollectedAt ? formatDateTime(status.lastCollectedAt) : "아직 없음"}</p>

@@ -3,7 +3,8 @@
 // 공격 예시(주입·우회)는 여기 계속 추가한다. 규칙을 고칠 때마다 돌려서 막던 것이 뚫리지 않았는지 본다
 import assert from "node:assert/strict";
 import { SubrequestBudget } from "../workers/collect/src/budget";
-import { draftGames, judge, type AiDraft, type AskResult } from "../workers/collect/src/draft";
+import { AI_CALLS_PER_RUN, collectDue, estimateMonthly, GAMES_PER_RUN, isValidSchedule, kstDayDiff, kstHour, nextRunAt, type ScheduleState } from "../src/lib/collect-schedule";
+import { draftGames, judge, MAX_AI_CALLS, TARGET_DRAFTS, type AiDraft, type AskResult } from "../workers/collect/src/draft";
 import { Collector, runCollect, runScheduled, startCollect, type CollectorStorage, type CollectSummary } from "../workers/collect/src/index";
 import { checkOutput } from "../workers/collect/src/output-check";
 import { findBlocked, looksLikeGame, looksLikeInjection, pickSearch, SEARCH_KEYWORDS } from "../workers/collect/src/rules";
@@ -193,17 +194,19 @@ await checkAsync("키 오류(401)면 남은 후보에 호출을 쓰지 않고 �
   assert.equal(r.stopped, "AI 호출 실패 (HTTP 401)");
 });
 
-console.log("켜기/끄기 (가짜 DB, 키 없이)");
+console.log("켜기/끄기·시각 (가짜 DB, 키 없이)");
 const env = { KAKAO_REST_API_KEY: "", YOUTUBE_API_KEY: "", ANTHROPIC_API_KEY: "", COLLECT_DATABASE_URL: "" };
 const summary: CollectSummary = {
   search: { turn: 0, source: "블로그", keyword: "교회 수련회 게임" },
   searched: 1, found: 2, droppedByCode: {}, aiCalls: 2, drafts: 1, saved: 1, aiDropped: {},
   tokens: { input: 1, output: 1 }, subrequests: 6, errors: [],
 };
-// enabled 결과와 기록을 흉내 내는 가짜 store. 진짜 fetch를 부르면 실패하도록 막는다
+// 설정(시각 06시·매일)과 기록을 흉내 내는 가짜 store. 진짜 fetch를 부르면 실패하도록 막는다
+const SIX = new Date("2026-12-02T21:00:00Z"); // 12/3 06:00 KST
 function fakeStore(enabled: () => Promise<boolean>) {
   const logs: { status: string; summary: unknown }[] = [];
-  return { logs, store: { enabled, logRun: async (status: RunStatus, s: Record<string, unknown> | null) => void logs.push({ status, summary: s }) } };
+  const schedule = async (): Promise<ScheduleState> => ({ enabled: await enabled(), runHour: 6, everyDays: 1, lastOkAt: null });
+  return { logs, store: { schedule, logRun: async (status: RunStatus, s: Record<string, unknown> | null) => void logs.push({ status, summary: s }) } };
 }
 async function withNoFetch(fn: () => Promise<void>) {
   const real = globalThis.fetch;
@@ -215,7 +218,7 @@ async function withNoFetch(fn: () => Promise<void>) {
 await checkAsync("꺼져 있으면 수집하지 않고 'off'로 기록 (외부 호출 0번)", () => withNoFetch(async () => {
   const { logs, store } = fakeStore(async () => false);
   let collected = 0;
-  const r = await runScheduled(env, store, async () => (collected++, summary));
+  const r = await runScheduled(env, SIX, store, async () => (collected++, summary));
   assert.equal(r.status, "off");
   assert.equal(collected, 0);
   assert.deepEqual(logs, [{ status: "off", summary: null }]);
@@ -223,14 +226,14 @@ await checkAsync("꺼져 있으면 수집하지 않고 'off'로 기록 (외부 �
 await checkAsync("설정을 못 읽으면 꺼진 것으로 보고 'failed'로 기록", () => withNoFetch(async () => {
   const { logs, store } = fakeStore(async () => { throw new StoreError("설정 확인 실패 (08006)"); });
   let collected = 0;
-  const r = await runScheduled(env, store, async () => (collected++, summary));
+  const r = await runScheduled(env, SIX, store, async () => (collected++, summary));
   assert.equal(collected, 0);
   assert.deepEqual(r, { status: "failed", error: "설정 확인 실패 (08006)" });
   assert.equal(logs[0].status, "failed");
 }));
 await checkAsync("켜져 있으면 수집하고 'ok'로 요약 기록 (제목·링크 없음)", async () => {
   const { logs, store } = fakeStore(async () => true);
-  const r = await runScheduled(env, store, async () => summary);
+  const r = await runScheduled(env, SIX, store, async () => summary);
   assert.equal(r.status, "ok");
   assert.equal(logs[0].status, "ok");
   assert.equal((logs[0].summary as { saved: number }).saved, 1);
@@ -239,13 +242,30 @@ await checkAsync("켜져 있으면 수집하고 'ok'로 요약 기록 (제목·�
 });
 await checkAsync("수집 중 오류는 우리가 만든 메시지만 'failed'로 기록", async () => {
   const { logs, store } = fakeStore(async () => true);
-  const r = await runScheduled(env, store, async () => { throw new Error("https://secret.example/?key=abc"); });
+  const r = await runScheduled(env, SIX, store, async () => { throw new Error("https://secret.example/?key=abc"); });
   assert.deepEqual(r, { status: "failed", error: "Error" });
   assert.deepEqual(logs[0], { status: "failed", summary: { error: "Error" } });
 });
+await checkAsync("정해진 시각이 아니면 wait: 수집도 기록도 하지 않음 (켜져 있든 꺼져 있든)", () => withNoFetch(async () => {
+  for (const on of [true, false]) {
+    const { logs, store } = fakeStore(async () => on);
+    let collected = 0;
+    const r = await runScheduled(env, new Date(SIX.getTime() + 3_600_000), store, async () => (collected++, summary));
+    assert.deepEqual([r, collected, logs], [{ status: "wait" }, 0, []]);
+  }
+}));
+await checkAsync("주기가 안 됐으면 wait (7일 주기, 어제 성공)", () => withNoFetch(async () => {
+  const logs: unknown[] = [];
+  const store = {
+    schedule: async (): Promise<ScheduleState> => ({ enabled: true, runHour: 6, everyDays: 7, lastOkAt: new Date(SIX.getTime() - 86_400_000) }),
+    logRun: async () => void logs.push(1),
+  };
+  assert.deepEqual(await runScheduled(env, SIX, store, async () => summary), { status: "wait" });
+  assert.equal(logs.length, 0);
+}));
 await checkAsync("기록이 실패해도 결과는 그대로", async () => {
-  const store = { enabled: async () => true, logRun: async () => { throw new StoreError("실행 기록 실패 (42501)"); } };
-  const r = await runScheduled(env, store, async () => summary);
+  const store = { ...fakeStore(async () => true).store, logRun: async () => { throw new StoreError("실행 기록 실패 (42501)"); } };
+  const r = await runScheduled(env, SIX, store, async () => summary);
   assert.equal(r.status, "ok");
 });
 
@@ -261,7 +281,7 @@ function fakeCollector(run: () => Promise<void> = async () => {}) {
     setAlarm: async () => void events.push("setAlarm"),
     sync: async () => void events.push("sync"),
   };
-  const make = () => new Collector({ storage }, env, async () => { events.push("run"); await run(); });
+  const make = () => new Collector({ storage }, env, async (_env, at) => { events.push(`run ${at}`); await run(); });
   const start = (c: Collector, body: string) => c.fetch(new Request("https://collector/start", { method: "POST", body }));
   return { events, data, make, start };
 }
@@ -271,7 +291,7 @@ await checkAsync("시작은 알람만 걸고, 수집은 알람에서 (기록을 
   assert.equal(await (await f.start(c, "1000")).text(), "started");
   assert.deepEqual(f.events, ["setAlarm"]);
   await c.alarm();
-  assert.deepEqual(f.events, ["setAlarm", "delete pending", "sync", "run"]);
+  assert.deepEqual(f.events, ["setAlarm", "delete pending", "sync", "run 1000"], "알람은 cron 예정 시각을 넘긴다");
 });
 await checkAsync("알람이 두 번 와도 수집은 한 번", async () => {
   const f = fakeCollector();
@@ -279,7 +299,7 @@ await checkAsync("알람이 두 번 와도 수집은 한 번", async () => {
   await f.start(c, "1000");
   await c.alarm();
   await c.alarm();
-  assert.equal(f.events.filter((e) => e === "run").length, 1);
+  assert.equal(f.events.filter((e) => e.startsWith("run")).length, 1);
 });
 await checkAsync("수집 중에 죽어 새로 떠도(재시도) 다시 수집하지 않음", async () => {
   const f = fakeCollector(async () => { throw new Error("죽음"); });
@@ -287,7 +307,7 @@ await checkAsync("수집 중에 죽어 새로 떠도(재시도) 다시 수집하
   await f.start(c, "1000");
   await assert.rejects(c.alarm());
   await f.make().alarm(); // 새 인스턴스, 같은 저장소
-  assert.equal(f.events.filter((e) => e === "run").length, 1);
+  assert.equal(f.events.filter((e) => e.startsWith("run")).length, 1);
 });
 await checkAsync("같은(또는 지난) cron이 다시 오면 무시, 다음 날 cron은 다시 수집", async () => {
   const f = fakeCollector();
@@ -299,7 +319,7 @@ await checkAsync("같은(또는 지난) cron이 다시 오면 무시, 다음 날
   await c.alarm();
   assert.equal(await (await f.start(c, "2000")).text(), "started");
   await c.alarm();
-  assert.equal(f.events.filter((e) => e === "run").length, 2);
+  assert.equal(f.events.filter((e) => e.startsWith("run")).length, 2);
 });
 await checkAsync("예정 시각이 이상하면 거절하고 알람을 걸지 않음", async () => {
   const f = fakeCollector();
@@ -378,6 +398,63 @@ await checkAsync("이번 차례의 검색 하나만 하고, 본 글에 키워드
     globalThis.fetch = real;
   }
 });
+
+console.log("시각·주기 (collectDue·nextRunAt)");
+// KST 시각을 UTC Date로. kst("2026-12-03T06:00") = 2026-12-02T21:00Z
+const kst = (s: string) => new Date(`${s}:00+09:00`);
+const on = (o: Partial<ScheduleState> = {}): ScheduleState => ({ enabled: true, runHour: 6, everyDays: 1, lastOkAt: null, ...o });
+check("시각이 다르면 wait (꺼져 있어도 기록하지 않음)", () => {
+  assert.equal(collectDue(on(), kst("2026-12-03T07:00")), "wait");
+  assert.equal(collectDue(on({ enabled: false }), kst("2026-12-03T05:00")), "wait");
+});
+check("정해진 시각에 꺼져 있으면 off", () => assert.equal(collectDue(on({ enabled: false }), kst("2026-12-03T06:00")), "off"));
+check("첫 실행(성공 기록 없음)이면 run", () => assert.equal(collectDue(on({ everyDays: 7 }), kst("2026-12-03T06:00")), "run"));
+check("매일: 23시간 59분 간격도 하루로 셈 → run", () => {
+  const last = kst("2026-12-02T06:01");
+  assert.equal(kstDayDiff(last, kst("2026-12-03T06:00")), 1);
+  assert.equal(collectDue(on({ lastOkAt: last }), kst("2026-12-03T06:00")), "run");
+});
+check("2일 주기: 어제 성공 → wait, 그제 성공 → run", () => {
+  assert.equal(collectDue(on({ everyDays: 2, lastOkAt: kst("2026-12-02T06:00") }), kst("2026-12-03T06:00")), "wait");
+  assert.equal(collectDue(on({ everyDays: 2, lastOkAt: kst("2026-12-01T06:00") }), kst("2026-12-03T06:00")), "run");
+});
+check("오늘 이미 돌았으면 시각을 늦게 바꿔도 같은 날 다시 돌지 않음", () =>
+  assert.equal(collectDue(on({ runHour: 22, lastOkAt: kst("2026-12-03T06:00") }), kst("2026-12-03T22:00")), "wait"));
+check("KST 자정 경계: 23:59와 다음 날 00:00은 하루 차이 (UTC 15시)", () => {
+  assert.equal(kstDayDiff(kst("2026-12-02T23:59"), kst("2026-12-03T00:00")), 1);
+  assert.equal(kstDayDiff(kst("2026-12-03T00:00"), kst("2026-12-03T23:59")), 0);
+  assert.equal(kstHour(new Date("2026-12-02T15:00:00Z")), 0);
+  assert.equal(collectDue(on({ runHour: 0, lastOkAt: kst("2026-12-02T00:00") }), new Date("2026-12-02T15:00:00Z")), "run");
+});
+check("nextRunAt: 꺼져 있으면 없음", () => assert.equal(nextRunAt(on({ enabled: false }), kst("2026-12-03T05:00")), undefined));
+check("nextRunAt: 오늘 시각 전이면 오늘, 지났으면 내일", () => {
+  assert.equal(nextRunAt(on(), kst("2026-12-03T05:30"))?.getTime(), kst("2026-12-03T06:00").getTime());
+  assert.equal(nextRunAt(on(), kst("2026-12-03T06:30"))?.getTime(), kst("2026-12-04T06:00").getTime());
+});
+check("nextRunAt: 7일 주기면 마지막 성공 + 7일", () =>
+  assert.equal(nextRunAt(on({ everyDays: 7, lastOkAt: kst("2026-12-02T06:00") }), kst("2026-12-03T10:00"))?.getTime(), kst("2026-12-09T06:00").getTime()));
+check("nextRunAt: 마지막 성공이 오래전이면 가장 가까운 시각", () =>
+  assert.equal(nextRunAt(on({ everyDays: 7, lastOkAt: kst("2026-11-01T06:00") }), kst("2026-12-03T10:00"))?.getTime(), kst("2026-12-04T06:00").getTime()));
+check("매시 깨어나 보면 처음 run이 나오는 때가 nextRunAt (화면과 Worker가 일치)", () => {
+  const now = kst("2026-12-03T10:00");
+  for (const everyDays of [1, 2, 7, 14]) for (const runHour of [0, 6, 10, 23]) for (const last of [null, "2026-11-01T06:00", "2026-12-01T06:00", "2026-12-03T06:00"]) {
+    const s = on({ runHour, everyDays, lastOkAt: last ? kst(last) : null });
+    let t = now.getTime();
+    while (collectDue(s, new Date(t)) !== "run") t += 3_600_000;
+    assert.equal(nextRunAt(s, now)?.getTime(), t, `${runHour}시·${everyDays}일·마지막 ${last}`);
+  }
+});
+check("설정값 검사: 시각 0~23, 주기 1~14 정수만", () => {
+  assert.ok(isValidSchedule({ runHour: 0, everyDays: 1 }) && isValidSchedule({ runHour: 23, everyDays: 14 }));
+  for (const bad of [{ runHour: 24, everyDays: 1 }, { runHour: -1, everyDays: 1 }, { runHour: 6, everyDays: 0 }, { runHour: 6, everyDays: 15 }, { runHour: 6.5, everyDays: 1 }, { runHour: NaN, everyDays: 1 }])
+    assert.ok(!isValidSchedule(bad), JSON.stringify(bad));
+});
+check("한 달 추정: 매일 30번·AI 300번, 7일 5번, 14일 3번", () => {
+  assert.deepEqual(estimateMonthly(1), { runs: 30, aiCalls: 300, games: 90 });
+  assert.deepEqual(estimateMonthly(7), { runs: 5, aiCalls: 50, games: 15 });
+  assert.equal(estimateMonthly(14).runs, 3);
+});
+check("실행 1번 상한이 draft.ts와 같음", () => assert.deepEqual([AI_CALLS_PER_RUN, GAMES_PER_RUN], [MAX_AI_CALLS, TARGET_DRAFTS]));
 
 console.log(failed ? `\n${failed}개 실패` : "\n모두 통과");
 process.exit(failed ? 1 : 0);
