@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { addAdmin } from "@/app/admin/admins/actions";
+import { addAdmin } from "@/app/admin/(panel)/admins/actions";
 import SubmitButton from "@/components/ui/SubmitButton";
 import ActionMessage from "./ActionMessage";
 

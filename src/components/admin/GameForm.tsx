@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import type { ActionState } from "@/app/admin/admins/actions";
-import { createGameAction, fetchLinkMetaAction, updateGameAction } from "@/app/admin/games/actions";
+import type { ActionState } from "@/app/admin/(panel)/admins/actions";
+import { createGameAction, fetchLinkMetaAction, updateGameAction } from "@/app/admin/(panel)/games/actions";
 import CopyButton from "@/components/ui/CopyButton";
 import SubmitButton from "@/components/ui/SubmitButton";
 import Thumbnail from "@/components/ui/Thumbnail";

@@ -49,7 +49,7 @@ export default async function ModerationPage({
 
   return (
     <div className="space-y-4">
-      <NavLink href="/admin" className="text-sm text-blue-600">← 관리자 홈</NavLink>
+      <NavLink href="/admin" className="text-sm text-blue-600 md:hidden">← 관리자 홈</NavLink>
       <h1 className="text-xl font-bold">게임 심의</h1>
       <nav className="flex gap-2 text-sm">
         {TABS.map((t) => (

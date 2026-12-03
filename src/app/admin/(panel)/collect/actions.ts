@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { ActionState } from "@/app/admin/admins/actions";
+import type { ActionState } from "@/app/admin/(panel)/admins/actions";
 import { requireAdmin } from "@/lib/admin";
 import { isValidSchedule } from "@/lib/collect-schedule";
 import { setCollectEnabled, setCollectSchedule } from "@/lib/db";

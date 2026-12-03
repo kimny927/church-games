@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ActionState } from "@/app/admin/admins/actions";
-import { updateNickname } from "@/app/admin/profile/actions";
+import type { ActionState } from "@/app/admin/(panel)/admins/actions";
+import { updateNickname } from "@/app/admin/(panel)/profile/actions";
 import SubmitButton from "@/components/ui/SubmitButton";
 import ActionMessage from "./ActionMessage";
 
