@@ -160,14 +160,14 @@ AI-Native Engineer로 성장하기 위해 매 작업에서 다양한 기술 영�
 - PR ②(#24, 끝): 심의 세부 'AI 초안'(`src/components/admin/CollectDraft.tsx`)과 승인 전 '원본 확인' 체크. 체크 여부는 저장하지 않는다(decisions 2026-11-28). AI 소개글은 `collect_meta.aiSummary`에 추천 문구로 남고 수정 화면에서 복사·'소개글에 넣기'. `collect:deploy`까지 반영
 - PR ③(#25, 끝): 관리자 화면 on/off·실행 기록(`neon/collect-settings.sql`), cron 켬. 운영 DB에 `collect-settings.sql` → `collect:db-check` 21개 통과 → `collect:deploy` → 화면에서 켜기까지 2026-11-28 반영. 첫 실행(11-29 06:01) ok: 검색 5번·후보 72·AI 10번·저장 1, CPU 64ms(한도 10ms 넘음)
 - 검색 순환(#32, `neon/collect-search-cycle.sql`, decisions 2026-11-29): 실행 한 번에 검색 하나. SQL(`collect-test` 시험 → 운영) → `collect:db-check` 24개 통과 → `collect:deploy`까지 2026-11-29 반영 (첫 차례는 11-30 06:00). 11-30 실행도 CPU 63ms라 DO 알람으로 옮김 (#34, 2026-12-01 `collect:deploy`. 12-02 실행에서 cron CPU 1ms, 알람 ok·CPU 50ms·30초 확인). 로컬 브랜치 `chore/collect-cpu-profile`(CPU 측정 스크립트, WIP)은 참고용
-- 시각·주기 설정(PR ④-2, `neon/collect-schedule.sql`, decisions 2026-12-03): 운영 DB에 SQL 실행·`collect:db-check` 27개 통과(2026-12-03). 병합 뒤 `collect:deploy`해야 매시 cron·7일 주기가 된다 (그 전에는 예전 Worker가 매일 06:00)
+- 시각·주기 설정(PR ④-2, `neon/collect-schedule.sql`, decisions 2026-12-03): 운영 DB에 SQL 실행·`collect:db-check` 27개 통과(2026-12-03). PR #40 병합·`collect:deploy`(2026-12-03, 버전 ef512dbc). 10:00 KST 매시 cron ok·`{"collect":"wait"}` 확인, 7일 주기 첫 실행은 12/9 06:00
 
 **GitHub Actions:**
 - `.github/workflows/ci.yml`: PR·main push마다 lint + build
 
 아래는 아직 없는 파일이다. 만들 때 이 구조를 따른다.
 
-**관리자 페이지 (예정):**
+**관리자 페이지 (예정, `src/app/admin/(panel)/` 아래. 만들면 `src/components/admin/AdminNav.tsx` 메뉴에도 추가):**
   - `settings/page.tsx`: 필터링 설정 (자동 승인 vs 수동 승인, 소스별 설정) (MVP 이후)
   - `analytics/page.tsx`: 스크래핑 현황 (MVP 이후, 선택사항)
 
